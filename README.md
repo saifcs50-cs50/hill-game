@@ -1,5 +1,7 @@
 # Hill Game
 
+[![test](https://github.com/saifcs50-cs50/hill-game/actions/workflows/test.yml/badge.svg)](https://github.com/saifcs50-cs50/hill-game/actions/workflows/test.yml)
+
 An offline 2D hill-climb racing game for Android, made with [Godot](https://godotengine.org) 4.7 and GDScript. You
 drive over endless hills, collect coins and fuel, earn extra coins for flips and long jumps, and spend them on
 vehicles, stages and upgrades. I'm building it towards a Play Store release; this repository is the prototype.
