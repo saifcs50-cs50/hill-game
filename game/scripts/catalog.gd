@@ -43,7 +43,7 @@ const VEHICLE_ORDER: Array[String] = ["hatchback", "pickup", "monster", "superca
 const STAGES := {
 	"meadow": {
 		"name": "Meadow", "price": 0, "gravity": 820.0, "friction": 1.0,
-		"blurb": "Rolling hills at sunset. Gentle to start, steep later.",
+		"blurb": "Rolling hills. Gentle to start, steep later.",
 	},
 	"desert": {
 		"name": "Desert", "price": 1500, "gravity": 820.0, "friction": 0.85,

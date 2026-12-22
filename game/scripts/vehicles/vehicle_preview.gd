@@ -4,7 +4,7 @@ extends RefCounted
 ## art as the in-game vehicle, resting in its normal pose, scaled down to fit the preview box.
 
 ## The box the menus reserve for vehicle art, in art coordinates: origin at the chassis centre,
-## tyre bottoms on GROUND_Y. Matches VehicleShowcase.ART_BOUNDS and ART_GROUND_Y.
+## tyre bottoms on GROUND_Y.
 const BOUNDS := Rect2(-150.0, -105.0, 300.0, 185.0)
 const GROUND_Y := 70.0
 
@@ -20,14 +20,13 @@ static func build(vehicle_id: String) -> Node2D:
 		var hub := _hub(spec, strut.wheel) + strut.hub_offset
 		Shapes.line(body, PackedVector2Array([strut.anchor, hub]), strut.color, strut.width)
 	var overlay := Node2D.new()
-	overlay.z_index = 1
-	body.add_child(overlay)
 	spec.draw_body(body, overlay)
 	for i in spec.wheel_xs.size():
 		var wheel := Node2D.new()
 		wheel.position = _hub(spec, i)
 		pose.add_child(wheel)
 		spec.draw_wheel(wheel, i)
+	pose.add_child(overlay)
 	_fit(pose, spec)
 	return root
 

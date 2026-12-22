@@ -44,6 +44,10 @@ var music_on: bool:
 var sfx_on: bool:
 	get:
 		return _sfx_on
+## The pen lines are redrawn a few times a second. Off means they stand still.
+var wobble_on: bool:
+	get:
+		return _wobble_on
 var runs_played: int:
 	get:
 		return _runs
@@ -67,6 +71,7 @@ var _total_coins := 0
 ## Music is opt-in; engine and effects are on.
 var _music_on := false
 var _sfx_on := true
+var _wobble_on := true
 
 
 func _ready() -> void:
@@ -230,6 +235,14 @@ func set_sfx(enabled: bool) -> void:
 	save_game()
 
 
+func set_wobble(enabled: bool) -> void:
+	if enabled == _wobble_on:
+		return
+	_wobble_on = enabled
+	settings_changed.emit()
+	save_game()
+
+
 ## Returns the screen the menu should open on, once. Empty means the main screen.
 func take_pending_screen() -> String:
 	var screen := pending_screen
@@ -251,6 +264,7 @@ func save_game() -> bool:
 	file.set_value("stats", "total_coins", _total_coins)
 	file.set_value("settings", "music", _music_on)
 	file.set_value("settings", "sfx", _sfx_on)
+	file.set_value("settings", "wobble", _wobble_on)
 	var temp_path := save_path + ".tmp"
 	var error := file.save(temp_path)
 	if error == OK:
@@ -266,6 +280,7 @@ func load_game() -> void:
 	_reset_progress_state()
 	_music_on = false
 	_sfx_on = true
+	_wobble_on = true
 	if not FileAccess.file_exists(save_path):
 		_announce()
 		return
@@ -347,6 +362,7 @@ func _read_progress(file: ConfigFile) -> void:
 	var version := _to_int(file.get_value("meta", "version", 1))
 	_music_on = version >= MUSIC_WIRED_VERSION and _to_bool(file.get_value("settings", "music", false), false)
 	_sfx_on = _to_bool(file.get_value("settings", "sfx", true), true)
+	_wobble_on = _to_bool(file.get_value("settings", "wobble", true), true)
 
 
 func _read_upgrades(file: ConfigFile) -> void:

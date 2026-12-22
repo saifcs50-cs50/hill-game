@@ -7,7 +7,7 @@ const INK := Color("120d1f")
 const SLATE := Color("1c2230")
 const WELL := Color("0b1622")
 const GLASS_DARK := Color("162338")
-const CREAM := Color("fff1d6")
+const CREAM := Color.WHITE
 const CHROME := Color("c9d2e0")
 const LAMP := Color("fff3c4")
 const TAIL := Color("ff3b4e")
@@ -15,16 +15,9 @@ const DUMMY := Color("f7c62f")
 const DUMMY_DARK := Color("e39a16")
 const HEAD_OFFSET := Vector2(3.0, -27.0)
 const HEAD_RADIUS := 13.0
-const GLOW_SEGMENTS := 12
 const ARC_STEPS := 10
 
-static var _additive: CanvasItemMaterial
 
-
-static func additive() -> CanvasItemMaterial:
-	if _additive == null:
-		_additive = Shapes.additive()
-	return _additive
 
 
 ## A filled polygon with corners rounded by `radius`.
@@ -88,32 +81,6 @@ static func arc(center: Vector2, radius: float, from_angle: float, to_angle: flo
 	return pts
 
 
-## A soft additive glow, bright at the centre and clear at the edge.
-static func glow(parent: Node, center: Vector2, radius: float, color: Color) -> Polygon2D:
-	var verts := PackedVector2Array([center])
-	var colors := PackedColorArray([color])
-	var groups: Array = []
-	for i in GLOW_SEGMENTS:
-		var a := TAU * i / GLOW_SEGMENTS
-		verts.append(center + Vector2(cos(a), sin(a)) * radius)
-		colors.append(Color(color, 0.0))
-		groups.append(PackedInt32Array([0, 1 + i, 1 + (i + 1) % GLOW_SEGMENTS]))
-	var node := Shapes.poly(parent, verts, Color.WHITE)
-	node.polygons = groups
-	node.vertex_colors = colors
-	node.antialiased = false
-	node.material = additive()
-	return node
-
-
-## A forward light cone, fading with distance.
-static func beam(parent: Node, from: Vector2, length: float, spread: float) -> Polygon2D:
-	var near := Color(1.0, 0.92, 0.66, 0.22)
-	var far := Color(1.0, 0.92, 0.66, 0.0)
-	var node := Shapes.poly(parent, PackedVector2Array([from + Vector2(0, -2), from + Vector2(length, -spread), from + Vector2(length, spread * 1.8), from + Vector2(0, 4)]), Color.WHITE)
-	node.vertex_colors = PackedColorArray([near, far, far, near])
-	node.material = additive()
-	return node
 
 
 ## A window: dark interior (draw the dummy after this), then call glass_sheen on top of it.
@@ -136,16 +103,14 @@ static func glass_sheen(parent: Node, pts: PackedVector2Array, streak: Vector2, 
 
 
 ## A headlight: lens, bright core, halo.
-static func headlight(parent: Node, center: Vector2, size: Vector2, halo: float) -> void:
+static func headlight(parent: Node, center: Vector2, size: Vector2) -> void:
 	soft(parent, rect(center.x - size.x * 0.5, center.y - size.y * 0.5, center.x + size.x * 0.5, center.y + size.y * 0.5), Color("e9e4d6"), minf(size.x, size.y) * 0.4)
 	soft(parent, rect(center.x - size.x * 0.3, center.y - size.y * 0.3, center.x + size.x * 0.4, center.y + size.y * 0.3), LAMP, minf(size.x, size.y) * 0.3)
-	glow(parent, center + Vector2(size.x * 0.4, 0.0), halo, Color(1.0, 0.93, 0.7, 0.55))
 
 
-static func taillight(parent: Node, center: Vector2, size: Vector2, halo: float) -> void:
+static func taillight(parent: Node, center: Vector2, size: Vector2) -> void:
 	soft(parent, rect(center.x - size.x * 0.5, center.y - size.y * 0.5, center.x + size.x * 0.5, center.y + size.y * 0.5), Color("a1182a"), minf(size.x, size.y) * 0.4)
 	soft(parent, rect(center.x - size.x * 0.35, center.y - size.y * 0.35, center.x + size.x * 0.35, center.y + size.y * 0.35), TAIL, minf(size.x, size.y) * 0.3)
-	glow(parent, center - Vector2(size.x * 0.3, 0.0), halo, Color(1.0, 0.25, 0.3, 0.4))
 
 
 ## A mud-splash band along the bottom of a panel: a ragged edge that fades upward.

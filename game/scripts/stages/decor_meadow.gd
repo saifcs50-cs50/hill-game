@@ -4,12 +4,12 @@ extends RefCounted
 
 const TREE_GAP_MIN := 380.0
 const TREE_GAP_MAX := 900.0
-const FLOWER_COLORS: Array[Color] = [Color("fff1d6"), Color("ff8fb1"), Color("ffd45a"), Color("b8a0ff")]
-const TREE_DARK := Color("2f1b4a")
-const TREE_LIT := Color("8a4f80")
-const BLADE_ROOT := Color("5a2f4a")
-const BLADE_BACK_ROOT := Color("2c1a46")
-const BLADE_BACK_TIP := Color("84507f")
+const FLOWER_COLORS: Array[Color] = [Ink.RED, Ink.RED, Ink.ORANGE, Ink.RED]
+const TREE_DARK := Color(0.42, 0.42, 0.42)
+const TREE_LIT := Color(0.75, 0.75, 0.75)
+const BLADE_ROOT := Color(0.42, 0.42, 0.42)
+const BLADE_BACK_ROOT := Color(0.42, 0.42, 0.42)
+const BLADE_BACK_TIP := Color(0.75, 0.75, 0.75)
 
 
 static func parts() -> Array:
@@ -38,7 +38,7 @@ static func trees(ctx: ChunkContext, m: StageMesh) -> void:
 
 
 static func _round_tree(m: StageMesh, foot: Vector2, height: float, rng: RandomNumberGenerator) -> void:
-	var trunk := Color("3a2038")
+	var trunk := Ink.CROSS
 	m.quad(foot + Vector2(-5.0, 4.0), foot + Vector2(5.0, 4.0), foot + Vector2(3.5, -height * 0.55), foot + Vector2(-3.5, -height * 0.55), trunk)
 	var radius := height * 0.3
 	for i in 4:
@@ -68,7 +68,7 @@ static func grass_front(ctx: ChunkContext, m: StageMesh) -> void:
 		var b := ctx.top[i + 1]
 		for k in 4:
 			var p := a.lerp(b, rng.randf())
-			var tip := rim.lerp(Color("ff9a8a"), 0.5 * float(rng.randf() < 0.18))
+			var tip := rim
 			DecorKit.blade(m, p, rng.randf_range(7.0, 17.0), rng.randf_range(-4.0, 6.0), rng.randf_range(2.4, 3.6), BLADE_ROOT, tip)
 
 
@@ -97,17 +97,17 @@ static func flowers(ctx: ChunkContext, m: StageMesh) -> void:
 static func _flower(m: StageMesh, root: Vector2, height: float, color: Color, rng: RandomNumberGenerator) -> void:
 	var lean := rng.randf_range(-7.0, 7.0)
 	var head := root + Vector2(lean, -height)
-	m.polyline(PackedVector2Array([root, root + Vector2(lean * 0.3, -height * 0.5), head]), 1.8, Color("8a5a38"), Color("c98a4a"))
+	m.polyline(PackedVector2Array([root, root + Vector2(lean * 0.3, -height * 0.5), head]), 1.8, Ink.CROSS, Ink.CROSS)
 	m.ellipse(head, 10.0, 10.0, DecorKit.with_alpha(color, 0.22), DecorKit.with_alpha(color, 0.0), 10)
 	DecorKit.star(m, head, rng.randf_range(4.2, 6.0), color, 5, 0.55, rng.randf() * TAU)
-	m.ellipse(head, 1.8, 1.8, Color("ffb347"), Color("ffb347"), 6)
+	m.ellipse(head, 1.8, 1.8, Ink.YELLOW, Ink.YELLOW, 6)
 
 
 static func bushes(ctx: ChunkContext, m: StageMesh) -> void:
 	var rng := ctx.rng
 	var x := ctx.x0 + rng.randf_range(100.0, 700.0)
 	while x < ctx.x1 - 80.0:
-		DecorKit.bush(m, ctx.point_at(x) + Vector2(0.0, 6.0), rng.randf_range(20.0, 34.0), rng, Color("2b1946"), Color("7a4a86"), ctx.spec.light_dir)
+		DecorKit.bush(m, ctx.point_at(x) + Vector2(0.0, 6.0), rng.randf_range(20.0, 34.0), rng, TREE_DARK, TREE_LIT, ctx.spec.light_dir)
 		x += rng.randf_range(500.0, 1300.0)
 
 
@@ -116,7 +116,7 @@ static func fence(ctx: ChunkContext, m: StageMesh) -> void:
 	var rng := ctx.rng
 	if rng.randf() > 0.55:
 		return
-	var wood := Color("2a1740")
+	var wood := Ink.DENSE
 	var rail := DecorKit.with_alpha(wood, 0.9)
 	var posts := rng.randi_range(5, 9)
 	var x := ctx.x0 + rng.randf_range(300.0, 1500.0)

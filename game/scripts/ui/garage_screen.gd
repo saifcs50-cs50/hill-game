@@ -1,14 +1,14 @@
 class_name GarageScreen
 extends MenuScreen
-## Garage: browse the vehicles left and right, see their stats, buy or select one, and spend
-## coins on the four upgrades.
+## Garage: browse the vehicles left and right, see their stats, buy or select one on the left page,
+## and spend coins on the four upgrades, listed as a table, on the right one.
 
 const STAT_ORDER: Array[String] = ["speed", "grip", "stability"]
-const STAT_NAMES := {"speed": "SPEED", "grip": "GRIP", "stability": "STABILITY"}
+const STAT_NAMES := {"speed": "Speed", "grip": "Grip", "stability": "Stability"}
 const STAT_MAX := 5
-const ROW_HEIGHT := 116.0
 const ARROW_SIZE := Vector2(88.0, 150.0)
-const UPGRADE_BUTTON_WIDTH := 218.0
+const COLUMN_GAP := 56
+const UPGRADE_BUTTON_WIDTH := 210.0
 const EFFECT_TEXT := {
 	"engine": "Power +%d%%",
 	"tyres": "Grip +%d%%",
@@ -18,10 +18,9 @@ const EFFECT_TEXT := {
 
 var _index := 0
 var _showcase: VehicleShowcase
-var _dots: PageDots
 var _name_label: Label
-var _tag_panel: PanelContainer
-var _tag_label: Label
+var _status: Label
+var _page_number: Label
 var _blurb: Label
 var _stat_bars := {}
 var _hint: Label
@@ -31,14 +30,14 @@ var _rows := {}
 
 func _ready() -> void:
 	_index = maxi(Catalog.VEHICLE_ORDER.find(GameState.selected_vehicle), 0)
-	var page := build_page("GARAGE")
-	var body := UiKit.hbox(20)
+	var page := build_page("Garage")
+	var body := UiKit.hbox(COLUMN_GAP)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(body)
-	var left := _build_vehicle_panel()
+	var left := _build_vehicle_page()
 	left.size_flags_stretch_ratio = 1.15
 	body.add_child(left)
-	body.add_child(_build_upgrade_panel())
+	body.add_child(_build_upgrade_table())
 	GameState.progress_changed.connect(_refresh)
 	GameState.coins_changed.connect(_on_coins_changed)
 	_refresh()
@@ -59,22 +58,17 @@ func _current_id() -> String:
 
 # Building
 
-func _build_vehicle_panel() -> PanelContainer:
-	var panel := UiKit.panel(UiKit.PANEL_FILL, UiKit.PANEL_RADIUS, 14)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _build_vehicle_page() -> VBoxContainer:
 	var column := UiKit.vbox(6)
-	panel.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(_build_carousel())
-	_dots = PageDots.new()
-	column.add_child(_dots)
 	column.add_child(_build_name_row())
-	_blurb = UiKit.label("", 22, UiKit.CREAM_DIM)
+	_blurb = UiKit.label("", 26)
 	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_blurb.custom_minimum_size = Vector2(0.0, 56.0)
 	column.add_child(_blurb)
 	column.add_child(_build_stats())
 	column.add_child(_build_action_row())
-	return panel
+	return column
 
 
 func _build_carousel() -> HBoxContainer:
@@ -91,7 +85,7 @@ func _build_carousel() -> HBoxContainer:
 
 
 func _build_arrow(node_name: String, glyph_name: String, step: int) -> UiButton:
-	var button := UiButton.create("", UiButton.Kind.GHOST, ARROW_SIZE.y)
+	var button := UiButton.create("")
 	button.name = node_name
 	button.glyph = glyph_name
 	button.custom_minimum_size = ARROW_SIZE
@@ -101,26 +95,26 @@ func _build_arrow(node_name: String, glyph_name: String, step: int) -> UiButton:
 
 
 func _build_name_row() -> HBoxContainer:
-	var row := UiKit.hbox(12)
-	_name_label = UiKit.label("", 40, UiKit.CREAM, true)
+	var row := UiKit.hbox(18)
+	_name_label = UiKit.label("", 44, Paper.current.text(), UiKit.MARKER)
 	row.add_child(_name_label)
+	_status = UiKit.label("", 30, Paper.current.red)
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_status)
 	row.add_child(UiKit.spacer())
-	_tag_panel = UiKit.panel(Color(1.0, 1.0, 1.0, 0.12), 20, 8, false)
-	_tag_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_tag_label = UiKit.label("", 20)
-	_tag_panel.add_child(_tag_label)
-	row.add_child(_tag_panel)
+	_page_number = UiKit.label("", 28)
+	_page_number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_page_number)
 	return row
 
 
 func _build_stats() -> HBoxContainer:
-	var row := UiKit.hbox(18)
+	var row := UiKit.hbox(28)
 	for stat in STAT_ORDER:
 		var cell := UiKit.vbox(4)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_child(UiKit.label(STAT_NAMES[stat], 20, UiKit.CREAM_DIM))
+		cell.add_child(UiKit.label(STAT_NAMES[stat], 26))
 		var bar := PipBar.new()
-		bar.custom_minimum_size = Vector2(0.0, 16.0)
 		cell.add_child(bar)
 		row.add_child(cell)
 		_stat_bars[stat] = bar
@@ -129,12 +123,12 @@ func _build_stats() -> HBoxContainer:
 
 func _build_action_row() -> HBoxContainer:
 	var row := UiKit.hbox(14)
-	_hint = UiKit.label("", 20, UiKit.CREAM_DIM)
+	_hint = UiKit.label("", 28)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_hint)
-	_action = UiButton.create("", UiButton.Kind.PRIMARY, UiKit.BUTTON_HEIGHT)
+	_action = UiButton.create("")
 	_action.name = "Action"
 	_action.custom_minimum_size.x = 270.0
 	_action.pressed.connect(_on_action)
@@ -142,45 +136,42 @@ func _build_action_row() -> HBoxContainer:
 	return row
 
 
-func _build_upgrade_panel() -> PanelContainer:
-	var panel := UiKit.panel(UiKit.PANEL_FILL, UiKit.PANEL_RADIUS, 14)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var column := UiKit.vbox(8)
-	panel.add_child(column)
+func _build_upgrade_table() -> VBoxContainer:
+	var column := UiKit.vbox(0)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for key: String in Catalog.UPGRADE_KEYS:
+		column.add_child(PenRule.new())
 		column.add_child(_build_upgrade_row(key))
-	return panel
+	column.add_child(PenRule.new())
+	return column
 
 
-func _build_upgrade_row(key: String) -> PanelContainer:
-	var card := UiKit.panel(UiKit.INSET_FILL, 22, 10, false)
-	card.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var row := UiKit.hbox(14)
-	card.add_child(row)
+func _build_upgrade_row(key: String) -> HBoxContainer:
+	var row := UiKit.hbox(24)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var info := UiKit.vbox(4)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	var top := UiKit.hbox(8)
-	top.add_child(UiKit.label(Catalog.UPGRADE_NAMES[key], 28))
+	top.add_child(UiKit.label(Catalog.UPGRADE_NAMES[key], 36))
 	top.add_child(UiKit.spacer())
-	var level_label := UiKit.label("", 22, UiKit.CREAM_DIM)
+	var level_label := UiKit.label("", 26)
+	level_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(level_label)
 	info.add_child(top)
 	var bars := PipBar.new()
-	bars.custom_minimum_size = Vector2(0.0, 18.0)
 	info.add_child(bars)
-	var effect := UiKit.label("", 20, UiKit.CREAM_DIM)
+	var effect := UiKit.label("", 24)
 	info.add_child(effect)
 	row.add_child(info)
-	var button := UiButton.create("", UiButton.Kind.PRIMARY, UiKit.BUTTON_HEIGHT)
+	var button := UiButton.create("")
 	button.name = "Upgrade_" + key
 	button.custom_minimum_size.x = UPGRADE_BUTTON_WIDTH
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(_on_upgrade.bind(key))
 	row.add_child(button)
 	_rows[key] = {"bars": bars, "level": level_label, "effect": effect, "button": button}
-	return card
+	return row
 
 
 # Updating
@@ -193,51 +184,31 @@ func _refresh() -> void:
 	_blurb.text = data["blurb"]
 	var stats: Dictionary = data["stats"]
 	for stat: String in STAT_ORDER:
-		(_stat_bars[stat] as PipBar).configure(STAT_MAX, stats[stat], UiKit.ORANGE if stat == "speed" else UiKit.TEAL)
+		(_stat_bars[stat] as PipBar).configure(STAT_MAX, stats[stat], Ink.CYAN)
 	_showcase.set_owned(owned)
-	_update_tag(id, owned)
-	_update_dots()
+	_status.text = "" if owned else "locked"
+	_page_number.text = "%d of %d" % [_index + 1, Catalog.VEHICLE_ORDER.size()]
 	_update_action(id, owned)
 	_update_upgrades(id, owned)
-
-
-func _update_tag(id: String, owned: bool) -> void:
-	var text := "LOCKED"
-	var color := UiKit.ORANGE
-	if owned:
-		text = "SELECTED" if id == GameState.selected_vehicle else "OWNED"
-		color = UiKit.TEAL if id == GameState.selected_vehicle else UiKit.CREAM
-	_tag_label.text = text
-	_tag_label.label_settings.font_color = color
-	var style: StyleBoxFlat = _tag_panel.get_theme_stylebox("panel")
-	style.bg_color = Color(color, 0.16)
-	style.border_color = Color(color, 0.5)
-
-
-func _update_dots() -> void:
-	var lit: Array[bool] = []
-	for vehicle_id in Catalog.VEHICLE_ORDER:
-		lit.append(GameState.owns_vehicle(vehicle_id))
-	_dots.set_state(_index, lit)
 
 
 func _update_action(id: String, owned: bool) -> void:
 	var price: int = Catalog.VEHICLES[id]["price"]
 	if not owned:
-		_action.apply_kind(UiButton.Kind.PRIMARY)
+		_action.apply_kind(UiButton.Kind.TAG)
 		_action.set_rows("BUY", price)
 		_action.set_enabled(GameState.can_afford(price))
-		_hint.text = "Tap BUY to own it" if GameState.can_afford(price) else "Need %s more coins" % UiKit.format_int(price - GameState.coins)
+		_hint.text = "" if GameState.can_afford(price) else "%s coins short" % UiKit.format_int(price - GameState.coins)
 	elif id == GameState.selected_vehicle:
-		_action.apply_kind(UiButton.Kind.ACTIVE)
-		_action.set_rows("SELECTED", -1, 32)
+		_action.apply_kind(UiButton.Kind.TICKED)
+		_action.set_rows("Selected", -1, 32)
 		_action.set_enabled(false)
 		_hint.text = "This is your ride"
 	else:
-		_action.apply_kind(UiButton.Kind.SECONDARY)
-		_action.set_rows("SELECT", -1, 36)
+		_action.apply_kind(UiButton.Kind.PATCH)
+		_action.set_rows("SELECT", -1, 34)
 		_action.set_enabled(true)
-		_hint.text = "Tap SELECT to drive it"
+		_hint.text = "Yours, not selected"
 
 
 func _update_upgrades(id: String, owned: bool) -> void:
@@ -245,16 +216,16 @@ func _update_upgrades(id: String, owned: bool) -> void:
 		var level := GameState.upgrade_level(id, key)
 		var cost := GameState.next_upgrade_cost(id, key)
 		var row: Dictionary = _rows[key]
-		(row["bars"] as PipBar).configure(Catalog.MAX_UPGRADE_LEVEL, level, UiKit.ORANGE if key == "engine" else UiKit.TEAL)
-		(row["level"] as Label).text = "LEVEL %d / %d" % [level, Catalog.MAX_UPGRADE_LEVEL]
+		(row["bars"] as PipBar).configure(Catalog.MAX_UPGRADE_LEVEL, level, Ink.GREEN)
+		(row["level"] as Label).text = "level %d of %d" % [level, Catalog.MAX_UPGRADE_LEVEL]
 		(row["effect"] as Label).text = _effect_text(key, level) if owned else "Buy this vehicle to upgrade it"
 		var button := row["button"] as UiButton
 		if cost < 0:
-			button.apply_kind(UiButton.Kind.ACTIVE, 30)
-			button.set_rows("MAX", -1, 34)
+			button.apply_kind(UiButton.Kind.TICKED)
+			button.set_rows("Maxed out", -1, 30)
 			button.set_enabled(false)
 		else:
-			button.apply_kind(UiButton.Kind.PRIMARY, 30)
+			button.apply_kind(UiButton.Kind.TAG)
 			button.set_rows("UPGRADE", cost, 24, 30)
 			button.set_enabled(owned and GameState.can_afford(cost))
 

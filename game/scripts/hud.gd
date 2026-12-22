@@ -1,57 +1,132 @@
 class_name Hud
 extends CanvasLayer
-## Distance, coins, fuel, the two pedals and the end-of-run overlay.
+## The run's readouts on a strip of paper along the top (distance, fuel, coins, pause) and the two pedals.
+## The strip is solid, because on a steep hill the ground reaches the top of the screen.
 
-const INK := Color("1b1238")
-const PANEL := Color(0.09, 0.06, 0.2, 0.42)
-const PANEL_PRESSED := Color(1.0, 0.72, 0.42, 0.6)
-const FUEL_OK := Color("3fe0c5")
-const FUEL_LOW := Color("ff4d5e")
+const STRIP_HEIGHT := 92.0
 const PAUSE_SIZE := 88.0
 const PAUSE_MARGIN := 24.0
 ## Extra room around the pause button that still counts as a tap on it.
 const PAUSE_TOUCH_MARGIN := 14.0
-const TRICK_COLOR := Color("ffd45c")
-const TRICK_TOP := 150.0
-const TRICK_STEP := 54.0
+const FUEL_WIDTH := 340.0
+const LOW_FUEL := 0.25
+const TRICK_TOP := 124.0
+const TRICK_STEP := 66.0
 const TRICK_HOLD := 1.1
 
 ## Everything on screen sits in here, so a cutout inset moves it all at once.
 var _root := Control.new()
+var _strip := Strip.new()
 var _distance: Label
 var _best: Label
 var _coins: Label
-var _fuel: ProgressBar
-var _fuel_fill := StyleBoxFlat.new()
+var _fuel := FuelGauge.new()
 var _pedals := {}
-var _pause: Panel
-var _overlay: Control
-var _title: Label
-var _summary: Label
-var _tricks: Array[Label] = []
+var _pause: Control
+var _tricks: Array[Control] = []
+
+
+## The paper behind the readouts. It covers the cutout strip above them too.
+class Strip:
+	extends Control
+
+	func _init() -> void:
+		add_to_group(PenPass.SHAPES)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func draw_pen(canvas: CanvasItem) -> void:
+		canvas.draw_rect(Rect2(Vector2.ZERO, size), Paper.current.tone(Ink.BARE))
+		canvas.draw_line(Vector2(0.0, size.y), size, Paper.current.tone(Ink.SOLID), 4.0)
+
+
+class FuelGauge:
+	extends Control
+
+	var level := 1.0
+
+	func _init() -> void:
+		add_to_group(PenPass.SHAPES)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func draw_pen(canvas: CanvasItem) -> void:
+		var box := Rect2(Vector2.ZERO, size)
+		canvas.draw_rect(box, Paper.current.tone(Ink.BARE))
+		var fill := box.grow(-4.0)
+		fill.size.x *= level
+		canvas.draw_rect(fill, Ink.RED if level < LOW_FUEL else Ink.GREEN)
+		canvas.draw_rect(box, Paper.current.tone(Ink.SOLID), false, 3.5)
+
+
+## A foot pedal with ribs. Held down it sinks and gets a darker colour.
+class Pedal:
+	extends Control
+
+	const RIB_TOP := 74.0
+	const RIB_GAP := 24.0
+	const RIB_HEIGHT := 9.0
+	const TRAVEL := 8.0
+
+	var felt := Ink.BARE
+	var held_felt := Ink.ORANGE
+	var is_held := false:
+		set(value):
+			is_held = value
+			_caption.position.y = TRAVEL if value else 0.0
+
+	var _caption: Label
+
+	func _init(text: String, color: Color) -> void:
+		add_to_group(PenPass.SHAPES)
+		_caption = UiKit.label(text, 40, color, UiKit.MARKER)
+		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		add_child(_caption)
+
+	func draw_pen(canvas: CanvasItem) -> void:
+		var solid := Paper.current.tone(Ink.SOLID)
+		var pad := Rect2(Vector2(0.0, TRAVEL if is_held else 0.0), size)
+		canvas.draw_rect(pad.grow(4.0), solid)
+		canvas.draw_rect(pad, held_felt if is_held else felt)
+		var y := RIB_TOP
+		while y < size.y - RIB_HEIGHT:
+			canvas.draw_rect(Rect2(pad.position + Vector2(18.0, y), Vector2(size.x - 36.0, RIB_HEIGHT)), Paper.current.tone(Ink.CROSS))
+			y += RIB_GAP
+
+
+## A slip of paper with a trick written on it in red.
+class TrickSlip:
+	extends Control
+
+	func _init(text: String) -> void:
+		add_to_group(PenPass.SHAPES)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := UiKit.label(text, 44, Paper.current.red, UiKit.MARKER)
+		label.position = Vector2(20.0, -4.0)
+		add_child(label)
+		size = Vector2(label.get_combined_minimum_size().x + 40.0, 54.0)
+		pivot_offset = size * 0.5
+
+	func draw_pen(canvas: CanvasItem) -> void:
+		canvas.draw_rect(Rect2(Vector2.ZERO, size), Paper.current.tone(Ink.BARE))
+		canvas.draw_rect(Rect2(Vector2.ZERO, size), Paper.current.tone(Ink.SOLID), false, 3.0)
 
 
 func _ready() -> void:
-	layer = 10
+	layer = PenPass.TEXT_LAYER
+	add_child(_strip)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	set_insets(UiKit.screen_insets(get_viewport()))
-	_distance = _label(Vector2(0, 0), Vector2(56, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_LEFT)
-	_best = _label(Vector2(0, 0), Vector2(58, 84), Vector2(420, 34), 22, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins = _label(Vector2(1, 0), Vector2(-556, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_RIGHT)
-	_label(Vector2(0.5, 0), Vector2(-190, 64), Vector2(380, 30), 18, HORIZONTAL_ALIGNMENT_CENTER).text = "FUEL"
-	_fuel = ProgressBar.new()
-	_fuel.show_percentage = false
-	_fuel.max_value = 1.0
-	_fuel.add_theme_stylebox_override("background", _box(Color(0.09, 0.06, 0.2, 0.55), 13))
-	_fuel_fill.set_corner_radius_all(13)
-	_fuel.add_theme_stylebox_override("fill", _fuel_fill)
-	_place(_fuel, Vector2(0.5, 0), Vector2(-190, 34), Vector2(380, 26))
-	_pedals[false] = _pedal(Vector2(0, 1), Vector2(56, -230), "BRAKE")
-	_pedals[true] = _pedal(Vector2(1, 1), Vector2(-256, -230), "GAS")
-	_pause = _pause_button()
-	_build_overlay()
+	_distance = _label(Vector2.ZERO, Vector2(56, 8), Vector2(240, 76), 54, UiKit.MARKER)
+	_best = _label(Vector2.ZERO, Vector2(270, 22), Vector2(190, 50), 30, UiKit.HAND)
+	_place(_fuel, Vector2(0.5, 0.0), Vector2(-FUEL_WIDTH * 0.5 + 40.0, 30.0), Vector2(FUEL_WIDTH, 34.0))
+	_label(Vector2(0.5, 0.0), Vector2(-FUEL_WIDTH * 0.5 - 40.0, 20.0), Vector2(70, 50), 36, UiKit.HAND).text = "fuel"
+	_coins = _label(Vector2(1.0, 0.0), Vector2(-300, 8), Vector2(150, 76), 48, UiKit.MARKER)
+	_place(UiKit.coin_icon(40.0), Vector2(1.0, 0.0), Vector2(-354, 26), Vector2(40, 40))
+	_pedals[false] = _add_pedal("BRAKE", Paper.current.text(), Paper.current.tone(Ink.BARE), Ink.RED, Vector2(0.0, 1.0), Vector2(48, -184), Vector2(210, 148))
+	_pedals[true] = _add_pedal("GAS", Ink.WRITING, Ink.YELLOW, Ink.ORANGE, Vector2(1.0, 1.0), Vector2(-198, -246), Vector2(150, 210))
+	_pause = _add_pause_button()
 
 
 ## Keeps the HUD clear of the strips (left, top, right, bottom) that the screen's cutout covers.
@@ -60,6 +135,8 @@ func set_insets(insets: Vector4) -> void:
 	_root.offset_top = insets.y
 	_root.offset_right = -insets.z
 	_root.offset_bottom = -insets.w
+	_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_strip.offset_bottom = insets.y + STRIP_HEIGHT
 
 
 ## Where a touch means pause instead of gas. The run scene reads touches itself, because Android
@@ -69,98 +146,61 @@ func pause_rect() -> Rect2:
 
 
 func set_stats(distance_m: float, best_m: float, coins: int, fuel: float) -> void:
-	_distance.text = "%d m" % distance_m
-	_best.text = "BEST %d m" % best_m
-	_coins.text = "%d coins" % coins
-	_fuel.value = fuel
-	_fuel_fill.bg_color = FUEL_LOW if fuel < 0.25 else FUEL_OK
+	_distance.text = UiKit.format_int(int(distance_m)) + " m"
+	_best.text = "best %s m" % UiKit.format_int(int(best_m))
+	_coins.text = UiKit.format_int(coins)
+	_fuel.level = clampf(fuel, 0.0, 1.0)
 
 
 func set_pedals(gas: bool, brake: bool) -> void:
-	_pedals[true].get_theme_stylebox("panel").bg_color = PANEL_PRESSED if gas else PANEL
-	_pedals[false].get_theme_stylebox("panel").bg_color = PANEL_PRESSED if brake else PANEL
+	_pedals[true].is_held = gas
+	_pedals[false].is_held = brake
 
 
-## Pops a trick callout that rises, then fades; older callouts move up out of the way.
+## Drops in a slip with the trick on it, which fades; older slips move down out of the way.
 func show_trick(text: String, coins: int, combo: int) -> void:
 	for older in _tricks:
-		if is_instance_valid(older):
-			create_tween().tween_property(older, "offset_top", older.offset_top - TRICK_STEP, 0.15)
-	var label := _label(Vector2(0.5, 0), Vector2(-500, TRICK_TOP), Vector2(1000, 56), 40, HORIZONTAL_ALIGNMENT_CENTER)
-	label.label_settings.font_color = TRICK_COLOR
-	label.text = "%s   +%d" % [text, coins] + ("   COMBO x%d" % combo if combo > 1 else "")
-	label.pivot_offset = Vector2(500, 28)
-	label.scale = Vector2.ONE * 1.5
-	_tricks.append(label)
+		create_tween().tween_property(older, "position:y", older.position.y + TRICK_STEP, 0.15)
+	var slip := TrickSlip.new("%s  +%d" % [text.to_lower(), coins] + ("  x%d" % combo if combo > 1 else ""))
+	slip.position = Vector2(PAUSE_MARGIN * 2.0, TRICK_TOP)
+	slip.rotation_degrees = -1.5
+	slip.scale = Vector2.ONE * 1.3
+	_root.add_child(slip)
+	_tricks.append(slip)
 	var tween := create_tween()
-	tween.tween_property(label, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(slip, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(TRICK_HOLD)
-	tween.tween_property(label, "modulate:a", 0.0, 0.35)
 	tween.tween_callback(func() -> void:
-		_tricks.erase(label)
-		label.queue_free())
+		_tricks.erase(slip)
+		slip.queue_free())
 
 
-func show_end(title: String, summary: String) -> void:
-	_title.text = title
-	_summary.text = summary
-	_overlay.visible = true
+func _add_pedal(text: String, color: Color, felt: Color, held_felt: Color, anchor: Vector2, offset: Vector2, pad_size: Vector2) -> Pedal:
+	var pedal := Pedal.new(text, color)
+	pedal.felt = felt
+	pedal.held_felt = held_felt
+	_place(pedal, anchor, offset, pad_size)
+	return pedal
 
 
-func _build_overlay() -> void:
-	_overlay = ColorRect.new()
-	(_overlay as ColorRect).color = Color(0.05, 0.02, 0.12, 0.5)
-	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay.visible = false
-	add_child(_overlay)
-	_title = _label(Vector2(0.5, 0.5), Vector2(-500, -130), Vector2(1000, 110), 92, HORIZONTAL_ALIGNMENT_CENTER, _overlay)
-	_summary = _label(Vector2(0.5, 0.5), Vector2(-500, -10), Vector2(1000, 60), 40, HORIZONTAL_ALIGNMENT_CENTER, _overlay)
-	_label(Vector2(0.5, 0.5), Vector2(-500, 70), Vector2(1000, 50), 28, HORIZONTAL_ALIGNMENT_CENTER, _overlay).text = "Tap to try again"
+func _add_pause_button() -> Control:
+	var button := Control.new()
+	button.name = "PauseButton"
+	_place(button, Vector2(1.0, 0.0), Vector2(-PAUSE_SIZE - PAUSE_MARGIN, 2.0), Vector2.ONE * PAUSE_SIZE)
+	button.draw.connect(func() -> void:
+		for x: float in [32.0, 56.0]:
+			Pen.stroke(button, PackedVector2Array([Vector2(x + 1.0, 24.0), Vector2(x - 1.0, 64.0)]), Paper.current.text(), 9.0))
+	return button
 
 
-func _pedal(anchor: Vector2, offset: Vector2, text: String) -> Panel:
-	var panel := Panel.new()
-	var box := _box(PANEL, 40)
-	box.set_border_width_all(3)
-	box.border_color = Color(1, 1, 1, 0.4)
-	panel.add_theme_stylebox_override("panel", box)
-	_place(panel, anchor, offset, Vector2(200, 180))
-	var label := _label(Vector2(0, 0), Vector2(0, 0), Vector2(200, 180), 34, HORIZONTAL_ALIGNMENT_CENTER, panel)
+func _label(anchor: Vector2, offset: Vector2, box: Vector2, font_size: int, font: Font) -> Label:
+	var label := UiKit.label("", font_size, Paper.current.text(), font)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.text = text
-	return panel
-
-
-func _pause_button() -> Panel:
-	var panel := Panel.new()
-	panel.name = "PauseButton"
-	var box := _box(PANEL, 26)
-	box.set_border_width_all(3)
-	box.border_color = Color(1, 1, 1, 0.4)
-	panel.add_theme_stylebox_override("panel", box)
-	_place(panel, Vector2(1, 0), Vector2(-PAUSE_SIZE - PAUSE_MARGIN, PAUSE_MARGIN), Vector2.ONE * PAUSE_SIZE)
-	for x: float in [28.0, 48.0]:
-		var bar := ColorRect.new()
-		bar.color = Color("fff6e6")
-		_place(bar, Vector2.ZERO, Vector2(x, 26.0), Vector2(12.0, 36.0), panel)
-	return panel
-
-
-func _label(anchor: Vector2, offset: Vector2, size: Vector2, font_size: int, align: HorizontalAlignment, parent: Node = _root) -> Label:
-	var settings := LabelSettings.new()
-	settings.font_size = font_size
-	settings.font_color = Color("fff6e6")
-	settings.outline_size = maxi(font_size / 5, 4)
-	settings.outline_color = INK
-	var label := Label.new()
-	label.label_settings = settings
-	label.horizontal_alignment = align
-	_place(label, anchor, offset, size, parent)
+	_place(label, anchor, offset, box)
 	return label
 
 
-func _place(control: Control, anchor: Vector2, offset: Vector2, size: Vector2, parent: Node = _root) -> void:
+func _place(control: Control, anchor: Vector2, offset: Vector2, box: Vector2) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	control.anchor_left = anchor.x
 	control.anchor_right = anchor.x
@@ -168,13 +208,6 @@ func _place(control: Control, anchor: Vector2, offset: Vector2, size: Vector2, p
 	control.anchor_bottom = anchor.y
 	control.offset_left = offset.x
 	control.offset_top = offset.y
-	control.offset_right = offset.x + size.x
-	control.offset_bottom = offset.y + size.y
-	parent.add_child(control)
-
-
-func _box(color: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(radius)
-	return box
+	control.offset_right = offset.x + box.x
+	control.offset_bottom = offset.y + box.y
+	_root.add_child(control)

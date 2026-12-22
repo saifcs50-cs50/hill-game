@@ -8,7 +8,7 @@ vehicles, stages and upgrades. I'm building it towards a Play Store release; thi
 
 There are no ads, no in-app purchases and no network code. Coins only come from driving and every price is fixed, so
 nothing is a random reward or a paid roll. All graphics and sound are made in code: apart from the app icon
-(`game/icon.svg`, a hand-written SVG) there are no image, audio or font files.
+(`game/icon.svg`, a hand-written SVG) and three open-licence fonts in `game/fonts/` there are no image or audio files.
 
 ## Driving
 
@@ -124,8 +124,9 @@ build.sh, env.sh                 import, test and Android export
 
 ## Credits and licence
 
-The code, the generated graphics and sound, and the icon were all written for this repository. There are no
-third-party art, sound, font or shader files. It is built with the [Godot Engine](https://godotengine.org) (MIT
+The code, the shaders, the generated graphics and sound, and the icon were all written for this repository. The only
+third-party files are three fonts in `game/fonts/`, each next to its licence: Permanent Marker by Font Diner (Apache
+2.0), Patrick Hand by Patrick Wagesreiter (SIL OFL 1.1) and Archivo Black by the Archivo Black Project Authors (SIL OFL 1.1). It is built with the [Godot Engine](https://godotengine.org) (MIT
 licence), which is not bundled.
 
 Released under the [MIT licence](LICENSE).

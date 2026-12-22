@@ -3,10 +3,10 @@ extends VehicleSpec
 ## Monster truck: huge wheels, soft long-travel springs, high ride, all-wheel drive.
 ## Crimson shell with yellow bolts, chrome pipes and yellow shocks.
 
-const BODY := Color("e8403c")
-const BODY_LIGHT := Color("ff8a6a")
-const BODY_DARK := Color("a2202f")
-const BODY_DEEP := Color("6e1428")
+const BODY := Color("a45cf0")
+const BODY_LIGHT := Color("c592ff")
+const BODY_DARK := Color("8040cf")
+const BODY_DEEP := Color("55259a")
 const TRIM := Color("1a1620")
 const YELLOW := Color("ffc928")
 const BELT := -30.0
@@ -45,7 +45,6 @@ func _init() -> void:
 	max_spin = 42.0
 	reaction = 0.06
 	air_accel = 4.0
-	dust_color = Color(0.9, 0.7, 0.5, 0.32)
 	add_strut(0, Vector2(-20, 14), 10.0, Color("2b2736"))
 	add_strut(1, Vector2(20, 14), 10.0, Color("2b2736"))
 	add_strut(0, Vector2(-52, -8), 7.0, YELLOW, Vector2(10, -6))
@@ -53,7 +52,6 @@ func _init() -> void:
 
 
 func draw_body(body: Node2D, overlay: Node2D) -> Node2D:
-	VehicleArt.beam(body, Vector2(108, -14), 340.0, 46.0)
 	_draw_frame(body)
 	VehicleArt.stroke(body, PackedVector2Array(OUTLINE), VehicleArt.INK, 5.0, true)
 	_draw_exhausts(body)
@@ -142,7 +140,7 @@ func _draw_front(body: Node2D) -> void:
 	VehicleArt.soft(body, PackedVector2Array([Vector2(100, -24), Vector2(110, -18), Vector2(112, -4), Vector2(100, -4)]), TRIM, 2.5)
 	for k in 3:
 		VehicleArt.stroke(body, PackedVector2Array([Vector2(102, -19 + k * 5.0), Vector2(111, -17 + k * 5.0)]), Color(VehicleArt.CHROME, 0.7), 1.5)
-	VehicleArt.headlight(body, Vector2(104, -26), Vector2(11, 8), 22.0)
+	VehicleArt.headlight(body, Vector2(104, -26), Vector2(11, 8))
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(104, 6), Vector2(120, 6), Vector2(122, -8), Vector2(116, -10)]), VehicleArt.CHROME, 5.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(104, 6), Vector2(104, -4)]), VehicleArt.CHROME, 4.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(105, 4), Vector2(119, 4)]), Color(1, 1, 1, 0.5), 1.4)
@@ -150,7 +148,7 @@ func _draw_front(body: Node2D) -> void:
 
 
 func _draw_rear(body: Node2D) -> void:
-	VehicleArt.taillight(body, Vector2(-106, -18), Vector2(6, 14), 14.0)
+	VehicleArt.taillight(body, Vector2(-106, -18), Vector2(6, 14))
 	VehicleArt.soft(body, PackedVector2Array([Vector2(-114, -4), Vector2(-98, -4), Vector2(-98, 10), Vector2(-110, 10)]), TRIM, 3.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(-112, -2.5), Vector2(-99, -2.5)]), Color(VehicleArt.CHROME, 0.7), 1.6)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(-108, -30), Vector2(-109, -6)]), Color(VehicleArt.SLATE, 0.55), 1.6)
@@ -161,7 +159,7 @@ func _draw_roof(body: Node2D) -> void:
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(-10, -77), Vector2(-10, -82), Vector2(24, -82), Vector2(24, -77)]), TRIM, 3.2)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(-14, -85), Vector2(28, -85)]), TRIM, 5.0)
 	for k in 5:
-		VehicleArt.headlight(body, Vector2(-8.0 + k * 8.5, -86), Vector2(6, 6), 14.0)
+		VehicleArt.headlight(body, Vector2(-8.0 + k * 8.5, -86), Vector2(6, 6))
 
 
 func _draw_flares(overlay: Node2D) -> void:

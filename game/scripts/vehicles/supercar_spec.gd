@@ -3,10 +3,10 @@ extends VehicleSpec
 ## Supercar: low, stiff, short travel, highest top speed, rear-biased drive. Electric blue
 ## with white stripes, orange accents and a big rear wing.
 
-const BODY := Color("2f6bff")
-const BODY_LIGHT := Color("86b4ff")
-const BODY_DARK := Color("1d3fb8")
-const BODY_DEEP := Color("12287a")
+const BODY := Color("27a7f2")
+const BODY_LIGHT := Color("7fd0ff")
+const BODY_DARK := Color("1683d0")
+const BODY_DEEP := Color("0d5a9a")
 const WHITE := Color("f4f7ff")
 const TRIM := Color("141824")
 const ORANGE := Color("ff8a2a")
@@ -55,7 +55,6 @@ func _init() -> void:
 
 
 func draw_body(body: Node2D, overlay: Node2D) -> Node2D:
-	VehicleArt.beam(body, Vector2(108, -2), 320.0, 34.0)
 	VehicleArt.stroke(body, PackedVector2Array(OUTLINE), VehicleArt.INK, 5.0, true)
 	_draw_wing(body)
 	VehicleArt.shaded(body, Shapes.rounded(PackedVector2Array(CANOPY), 8.0), BODY_LIGHT, BODY)
@@ -117,7 +116,7 @@ func _draw_side_details(body: Node2D) -> void:
 
 
 func _draw_front(body: Node2D) -> void:
-	VehicleArt.headlight(body, Vector2(97, -1), Vector2(14, 5), 20.0)
+	VehicleArt.headlight(body, Vector2(97, -1), Vector2(14, 5))
 	VehicleArt.soft(body, PackedVector2Array([Vector2(94, 0), Vector2(110, 2), Vector2(111, 8), Vector2(94, 8)]), TRIM, 2.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(97, 4), Vector2(108, 5)]), Color(VehicleArt.CHROME, 0.6), 1.2)
 	VehicleArt.soft(body, PackedVector2Array([Vector2(92, 11), Vector2(120, 9), Vector2(118, 15), Vector2(90, 16)]), TRIM, 2.0)
@@ -126,7 +125,7 @@ func _draw_front(body: Node2D) -> void:
 
 
 func _draw_rear(body: Node2D) -> void:
-	VehicleArt.taillight(body, Vector2(-111, -3), Vector2(5, 9), 14.0)
+	VehicleArt.taillight(body, Vector2(-111, -3), Vector2(5, 9))
 	VehicleArt.soft(body, PackedVector2Array([Vector2(-116, 3), Vector2(-100, 3), Vector2(-100, 15), Vector2(-110, 14)]), TRIM, 2.0)
 	for k in 3:
 		VehicleArt.stroke(body, PackedVector2Array([Vector2(-114 + k * 4.0, 7), Vector2(-112 + k * 4.0, 14)]), Color(VehicleArt.CHROME, 0.45), 1.2)

@@ -1,7 +1,7 @@
 class_name ResultsPanel
 extends CanvasLayer
-## End-of-run panel: title (CRASHED!, OUT OF FUEL or RUN ENDED), distance, coins earned, a NEW BEST badge
-## and two buttons. RETRY reloads the run, GARAGE returns to the menu with the garage open.
+## End of a run, as a marked test paper: how it ended and the distance in red pen, the coins in ink.
+## Try again reloads the run, Garage returns to the menu with the garage open.
 ##
 ## Usage from main.gd:
 ##   var is_best := GameState.record_run(stage, vehicle, distance_m, coins)
@@ -16,23 +16,28 @@ signal garage_pressed
 const LAYER := 20
 const MENU_SCENE := "res://ui/menu.tscn"
 const GARAGE_SCREEN := "garage"
-const PANEL_WIDTH := 760.0
-const BUTTON_HEIGHT := 104.0
-const FADE_TIME := 0.25
-const POP_TIME := 0.38
-const POP_FROM := 0.86
+const SHEET_SIZE := Vector2(880.0, 520.0)
+const TILT := -1.2
+const HOLES_MARGIN := 72.0
+const PADDING := 34.0
+const DROP_TIME := 0.3
+const DROP_FROM := 1.15
 const COUNT_UP_TIME := 0.8
-const BADGE_PULSE := 1.08
-const BADGE_PULSE_TIME := 0.5
-const DIM_COLOR := Color(0.05, 0.02, 0.12, 0.66)
-const CRASH_COLOR := Color("ff6b6b")
-const TITLE_COLORS := {"OUT OF FUEL": UiKit.ORANGE, "RUN ENDED": UiKit.CREAM}
+const MARK_SIZE := Vector2(320.0, 190.0)
+## What the marker writes under each ending.
+const REMARKS := {
+	"CRASHED!": "Mind your head next time.",
+	"OUT OF FUEL": "Good, but you ran dry.",
+	"RUN ENDED": "Unfinished.",
+}
 
-var _dim: ColorRect
-var _panel: PanelContainer
+var _center := CenterContainer.new()
+var _sheet: PaperSheet
 var _title: Label
-var _badge: PanelContainer
+var _remark: Label
+var _badge: Label
 var _distance: Label
+var _best: Label
 var _coins: Label
 var _balance: Label
 var _leaving := false
@@ -41,114 +46,125 @@ var _leaving := false
 func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_dim = ColorRect.new()
-	_dim.color = DIM_COLOR
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_dim.visible = false
-	add_child(_dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim.add_child(center)
-	_panel = UiKit.panel(Color(0.09, 0.06, 0.22, 0.94), UiKit.PANEL_RADIUS, 30)
-	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	_panel.resized.connect(_update_pivot)
-	center.add_child(_panel)
-	_panel.add_child(_build_content())
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center.mouse_filter = Control.MOUSE_FILTER_STOP
+	_center.visible = false
+	add_child(_center)
+	_sheet = PaperSheet.new(SHEET_SIZE, TILT)
+	_center.add_child(_sheet)
+	var content := _build_content()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = HOLES_MARGIN
+	content.offset_top = PADDING * 0.5
+	content.offset_right = -PADDING
+	content.offset_bottom = -PADDING * 0.5
+	_sheet.add_child(content)
 
 
 ## Shows the panel. `title` is "CRASHED!", "OUT OF FUEL" or "RUN ENDED"; coins_earned is this run's coins.
 ## Call it after GameState.add_coins() so the balance line is up to date.
 func show_results(title: String, distance_m: float, coins_earned: int, is_new_best: bool) -> void:
 	_title.text = title
-	_title.label_settings.font_color = TITLE_COLORS.get(title, CRASH_COLOR)
-	_coins.text = "+%s coins" % UiKit.format_int(coins_earned)
-	_balance.text = "Bank: %s coins" % UiKit.format_int(GameState.coins)
+	_remark.text = REMARKS.get(title, "")
+	_coins.text = "+" + UiKit.format_int(coins_earned)
+	_balance.text = UiKit.format_int(GameState.coins)
+	_best.text = "%s m" % UiKit.format_int(int(GameState.best_for(GameState.selected_stage, GameState.selected_vehicle)))
 	_badge.visible = is_new_best
 	_set_distance(0.0)
-	_dim.visible = true
-	_animate_in(distance_m, is_new_best)
+	_center.visible = true
+	_animate_in(distance_m)
 
 
 func _build_content() -> VBoxContainer:
-	var column := UiKit.vbox(8)
-	_title = UiKit.label("", 80, CRASH_COLOR, true)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var column := UiKit.vbox(6)
+	column.add_child(_build_heading())
+	column.add_child(PenRule.new())
+	_title = UiKit.label("", 78, Paper.current.red, UiKit.MARKER)
 	column.add_child(_title)
-	_badge = _build_badge()
-	column.add_child(_badge)
-	var caption := UiKit.label("DISTANCE", 22, UiKit.CREAM_DIM)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(caption)
-	_distance = UiKit.label("0 m", 88, UiKit.TEAL, true)
-	_distance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_distance)
-	column.add_child(_build_coin_row())
-	_balance = UiKit.label("", 22, UiKit.CREAM_DIM)
-	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_balance)
-	column.add_child(UiKit.spacer_fixed(6.0))
+	var middle := UiKit.hbox(30)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_child(_build_notes())
+	middle.add_child(_build_mark())
+	column.add_child(middle)
 	column.add_child(_build_buttons())
 	return column
 
 
-func _build_badge() -> PanelContainer:
-	var badge := UiKit.panel(UiKit.ORANGE, 22, 6, false)
-	var badge_style: StyleBoxFlat = badge.get_theme_stylebox("panel")
-	badge_style.content_margin_left = 22
-	badge_style.content_margin_right = 22
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	badge.resized.connect(func() -> void: badge.pivot_offset = badge.size * 0.5)
-	var text := UiKit.label("NEW BEST!", 28, UiKit.INK)
-	text.label_settings.shadow_color.a = 0.0
-	badge.add_child(text)
-	return badge
-
-
-func _build_coin_row() -> HBoxContainer:
-	var row := UiKit.hbox(10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(UiKit.coin_icon(48.0))
-	_coins = UiKit.label("", 44, UiKit.GOLD)
-	row.add_child(_coins)
+## Name and subject, as on the top of a test paper: the vehicle and the stage of this run.
+func _build_heading() -> HBoxContainer:
+	var row := UiKit.hbox(48)
+	row.add_child(UiKit.label("Name: %s" % Catalog.VEHICLES[GameState.selected_vehicle]["name"], 30))
+	row.add_child(UiKit.label("Subject: %s" % Catalog.STAGES[GameState.selected_stage]["name"], 30))
 	return row
 
 
+func _build_notes() -> VBoxContainer:
+	var column := UiKit.vbox(2)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_remark = UiKit.label("", 32, Paper.current.red)
+	column.add_child(_remark)
+	_coins = _add_line(column, "Coins this run")
+	_balance = _add_line(column, "Coins in the bank")
+	_best = _add_line(column, "Best distance")
+	return column
+
+
+func _add_line(column: VBoxContainer, caption: String) -> Label:
+	var row := UiKit.hbox(12)
+	row.add_child(UiKit.label(caption, 34))
+	row.add_child(UiKit.spacer())
+	var value := UiKit.label("", 34)
+	row.add_child(value)
+	column.add_child(row)
+	return value
+
+
+## The distance, circled in red like a mark.
+func _build_mark() -> Control:
+	var mark := Control.new()
+	mark.custom_minimum_size = MARK_SIZE
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.draw.connect(func() -> void:
+		Pen.ring(mark, Vector2(mark.size.x * 0.5, 66.0), Vector2(138.0, 60.0), Paper.current.red, 6.0))
+	_distance = _centered_label(mark, 4.0, 124.0, 60)
+	_badge = _centered_label(mark, 136.0, 50.0, 40)
+	_badge.text = "new best!"
+	return mark
+
+
+func _centered_label(parent: Control, top: float, height: float, font_size: int) -> Label:
+	var label := UiKit.label("", font_size, Paper.current.red, UiKit.MARKER)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	label.offset_top = top
+	label.offset_bottom = top + height
+	parent.add_child(label)
+	return label
+
+
 func _build_buttons() -> HBoxContainer:
-	var row := UiKit.hbox(18)
-	var retry := UiButton.create("RETRY", UiButton.Kind.PRIMARY, BUTTON_HEIGHT, 40)
+	var row := UiKit.hbox(40)
+	var retry := UiButton.create("TRY AGAIN", UiButton.Kind.PATCH, 42, 100.0)
 	retry.name = "Retry"
-	retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	retry.custom_minimum_size.x = 330.0
 	retry.pressed.connect(_on_retry)
 	row.add_child(retry)
-	var garage := UiButton.create("GARAGE", UiButton.Kind.SECONDARY, BUTTON_HEIGHT, 40)
+	var garage := UiButton.create("Garage", UiButton.Kind.LINK, 44, 100.0)
 	garage.name = "Garage"
-	garage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage.pressed.connect(go_to_garage)
 	row.add_child(garage)
 	return row
 
 
-func _animate_in(distance_m: float, is_new_best: bool) -> void:
-	_dim.modulate.a = 0.0
-	_panel.scale = Vector2.ONE * POP_FROM
-	var fade := UiKit.tween(self).set_parallel(true)
-	fade.tween_property(_dim, "modulate:a", 1.0, FADE_TIME)
-	fade.tween_property(_panel, "scale", Vector2.ONE, POP_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	fade.tween_method(_set_distance, 0.0, distance_m, COUNT_UP_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if is_new_best:
-		_badge.scale = Vector2.ONE
-		var pulse := UiKit.tween(_badge).set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		pulse.tween_property(_badge, "scale", Vector2.ONE * BADGE_PULSE, BADGE_PULSE_TIME)
-		pulse.tween_property(_badge, "scale", Vector2.ONE, BADGE_PULSE_TIME)
+func _animate_in(distance_m: float) -> void:
+	var drop := UiKit.tween(self).set_parallel(true)
+	drop.tween_property(_sheet, "scale", Vector2.ONE, DROP_TIME).from(Vector2.ONE * DROP_FROM).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	drop.tween_method(_set_distance, 0.0, distance_m, COUNT_UP_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _set_distance(value: float) -> void:
 	_distance.text = "%s m" % UiKit.format_int(int(value))
-
-
-func _update_pivot() -> void:
-	_panel.pivot_offset = _panel.size * 0.5
 
 
 func _on_retry() -> void:

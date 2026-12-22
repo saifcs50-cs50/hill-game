@@ -37,7 +37,7 @@ var spring_c := 30.0
 var wheel_friction := 1.0
 var wheel_bounce := 0.2
 var wheel_damp := 0.15
-var dust_color := Color(1.0, 0.8, 0.6, 0.26)
+var dust_color := Color(Ink.HATCH, 0.4)
 
 # Drive
 ## Torque on each driven wheel, and which wheels are driven (1 = driven, 0 = free-rolling).

@@ -27,7 +27,7 @@ func _test_back_pauses_and_resumes() -> void:
 	await tree.process_frame
 	check.call(tree.paused, "Back during a run pauses it")
 	check.call(_panel(game) != null, "Back during a run shows the pause panel")
-	check.call(game._hud._pedals[true].get_theme_stylebox("panel").bg_color == Hud.PANEL, "the gas pedal does not stay lit while paused")
+	check.call(not game._hud._pedals[true].is_held, "the gas pedal does not stay lit while paused")
 	var x: float = game._car.chassis.global_position.x
 	var fuel: float = game._fuel
 	await ticks(30)

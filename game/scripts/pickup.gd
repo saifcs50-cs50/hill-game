@@ -36,29 +36,18 @@ func _process(delta: float) -> void:
 	_art.position.y = sin(_phase) * 5.0
 
 
-func _glow(color: Color, size: float) -> void:
-	var glow := Sprite2D.new()
-	glow.texture = Shapes.glow_texture(64, color)
-	glow.scale = Vector2.ONE * size / 64.0
-	glow.material = Shapes.additive()
-	_art.add_child(glow)
-
-
 func _draw_coin() -> void:
-	_glow(Color(1.0, 0.75, 0.25, 0.55), 110.0)
-	Shapes.poly(_art, Shapes.circle(17.0), Color("f29a1f"))
-	Shapes.poly(_art, Shapes.circle(13.0), Color("ffd45c"))
-	Shapes.poly(_art, Shapes.circle(8.0), Color("ffbf3a"))
-	Shapes.line(_art, PackedVector2Array([Vector2(-9, -3), Vector2(-4, -9)]), Color(1, 1, 1, 0.85), 3.0)
+	Shapes.poly(_art, Shapes.circle(19.5), Ink.SOLID)
+	Shapes.poly(_art, Shapes.circle(17.5), Ink.YELLOW)
+	Shapes.poly(_art, Shapes.circle(11.0), Ink.YELLOW_LIGHT)
 
 
 func _draw_fuel() -> void:
-	_glow(Color(1.0, 0.35, 0.35, 0.5), 170.0)
-	Shapes.line(_art, PackedVector2Array([Vector2(-8, -24), Vector2(-8, -31), Vector2(8, -31), Vector2(8, -24)]), Color("c9303f"), 5.0)
-	Shapes.poly(_art, Shapes.rounded(PackedVector2Array([Vector2(-19, -24), Vector2(19, -24), Vector2(19, 24), Vector2(-19, 24)]), 6.0), Color("ff4d5e"))
-	Shapes.poly(_art, Shapes.rounded(PackedVector2Array([Vector2(-19, 12), Vector2(19, 12), Vector2(19, 24), Vector2(-19, 24)]), 5.0), Color("c9303f"))
-	Shapes.poly(_art, PackedVector2Array([Vector2(0, -14), Vector2(8, -1), Vector2(0, 7), Vector2(-8, -1)]), Color("fff1d6"))
-	Shapes.poly(_art, Shapes.circle(6.5, Vector2(0, 1), 18), Color("fff1d6"))
+	Shapes.line(_art, PackedVector2Array([Vector2(-8, -24), Vector2(-8, -31), Vector2(8, -31), Vector2(8, -24)]), Ink.SOLID, 5.0)
+	Shapes.poly(_art, Shapes.rounded(PackedVector2Array([Vector2(-19, -24), Vector2(19, -24), Vector2(19, 24), Vector2(-19, 24)]), 6.0), Ink.RED)
+	Shapes.poly(_art, Shapes.rounded(PackedVector2Array([Vector2(-19, 12), Vector2(19, 12), Vector2(19, 24), Vector2(-19, 24)]), 5.0), Color("d8402f"))
+	Shapes.poly(_art, PackedVector2Array([Vector2(0, -14), Vector2(8, -1), Vector2(0, 7), Vector2(-8, -1)]), Ink.BARE)
+	Shapes.poly(_art, Shapes.circle(6.5, Vector2(0, 1), 18), Ink.BARE)
 
 
 func _on_body_entered(_body: Node) -> void:

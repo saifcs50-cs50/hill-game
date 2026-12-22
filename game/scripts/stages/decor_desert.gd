@@ -2,13 +2,13 @@ class_name DecorDesert
 extends RefCounted
 ## Late-afternoon desert: sandstone buttes and arches, saguaros, wind ripples and dry grass.
 
-const ROCK_SHADE := Color("7d3f2e")
-const ROCK_MID := Color("a85a3a")
-const ROCK_LIT := Color("e08c54")
-const CACTUS := Color("2f6b50")
-const CACTUS_LIGHT := Color("6fb27a")
-const GRASS_ROOT := Color("8a6a30")
-const GRASS_TIP := Color("f0d68a")
+const ROCK_SHADE := Ink.HATCH
+const ROCK_MID := Ink.OUTLINE
+const ROCK_LIT := Ink.BARE
+const CACTUS := Color("5fb86a")
+const CACTUS_LIGHT := Color("8fd48f")
+const GRASS_ROOT := Ink.DENSE
+const GRASS_TIP := Ink.CROSS
 
 
 static func parts() -> Array:
@@ -105,8 +105,8 @@ static func cacti(ctx: ChunkContext, m: StageMesh) -> void:
 ## Fine wind ripples on the dune faces: pale crests with darker shadows under them.
 static func ripples(ctx: ChunkContext, m: StageMesh) -> void:
 	var rng := ctx.rng
-	var light := Color("fff0c0")
-	var dark := Color("9a5a2c")
+	var light := Ink.BARE
+	var dark := Ink.HATCH
 	var x := ctx.x0 - 60.0
 	while x < ctx.x1:
 		var length := rng.randf_range(80.0, 240.0)
@@ -145,5 +145,5 @@ static func barrels(ctx: ChunkContext, m: StageMesh) -> void:
 		for k in 3:
 			var ox := (k - 1) * radius * 0.4
 			m.lens_line(PackedVector2Array([c + Vector2(ox, radius * 0.9), c + Vector2(ox * 1.3, 0.0), c + Vector2(ox, -radius * 0.9)]), 1.6, DecorKit.with_alpha(CACTUS.darkened(0.3), 0.7))
-		DecorKit.star(m, c + Vector2(0.0, -radius), radius * 0.4, Color("ff7a8a"), 5, 0.5, rng.randf() * TAU)
+		DecorKit.star(m, c + Vector2(0.0, -radius), radius * 0.4, Ink.RED, 5, 0.5, rng.randf() * TAU)
 		x += rng.randf_range(600.0, 1500.0)

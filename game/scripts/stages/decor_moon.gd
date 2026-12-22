@@ -2,10 +2,10 @@ class_name DecorMoon
 extends RefCounted
 ## Moonscape: boulders, rubble, a lander now and then, and fine regolith specks.
 
-const GREY_LIT := Color("d4d3e2")
-const GREY_MID := Color("8b8a9c")
-const GREY_DARK := Color("4a495a")
-const GOLD := Color("c9a14a")
+const GREY_LIT := Color(0.6, 0.6, 0.6)
+const GREY_MID := Color(0.3, 0.3, 0.3)
+const GREY_DARK := Color(0.12, 0.12, 0.12)
+const GOLD := Ink.YELLOW
 const LANDER_CHANCE := 0.22
 
 
@@ -51,7 +51,7 @@ static func lander(ctx: ChunkContext, m: StageMesh) -> void:
 	m.fan(pts, foil.darkened(0.25), foil.lightened(0.15))
 	var top := body + Vector2(0.0, -46.0)
 	m.fan(PackedVector2Array([top + Vector2(-18.0, 16.0), top + Vector2(-22.0, -4.0), top + Vector2(-8.0, -16.0), top + Vector2(10.0, -16.0), top + Vector2(22.0, -4.0), top + Vector2(18.0, 16.0)]), GREY_MID.darkened(0.1), GREY_LIT)
-	m.quad(top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(8.0, 4.0), top + Vector2(-8.0, 4.0), Color("1a2238"))
+	m.quad(top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(8.0, 4.0), top + Vector2(-8.0, 4.0), Color.BLACK)
 	m.line(top + Vector2(10.0, -14.0), top + Vector2(24.0, -34.0), 1.6, GREY_LIT)
 	m.ellipse(top + Vector2(24.0, -35.0), 6.0, 2.5, GREY_LIT, GREY_MID, 8)
 
@@ -62,7 +62,7 @@ static func specks(ctx: ChunkContext, m: StageMesh) -> void:
 		var x := ctx.random_x(4.0)
 		var depth := 6.0 + pow(rng.randf(), 1.3) * 300.0
 		var tone := rng.randf_range(0.5, 1.15)
-		var c := Color(0.62 * tone, 0.61 * tone, 0.7 * tone, rng.randf_range(0.25, 0.6))
+		var c := Color(0.6 * tone, 0.6 * tone, 0.6 * tone, rng.randf_range(0.25, 0.6))
 		var r := rng.randf_range(0.9, 2.4)
 		m.ellipse(Vector2(x, ctx.y_at(x) + depth), r, r * 0.8, c, c, 5)
 	for i in 4:

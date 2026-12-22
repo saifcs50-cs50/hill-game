@@ -6,7 +6,6 @@ extends MarginContainer
 signal navigate(screen_id: String)
 
 const HEADER_GAP := 12
-const BACK_WIDTH := 210.0
 
 
 func _init() -> void:
@@ -38,20 +37,17 @@ func go(screen_id: String) -> void:
 
 
 func _build_header(title: String, subtitle: String) -> HBoxContainer:
-	var row := UiKit.hbox(24)
-	var back := UiButton.create("BACK", UiButton.Kind.GHOST, UiKit.BUTTON_HEIGHT, 30)
+	var row := UiKit.hbox(32)
+	var back := UiButton.create("Back", UiButton.Kind.LINK, 40)
 	back.name = "Back"
 	back.glyph = "back"
-	back.custom_minimum_size.x = BACK_WIDTH
 	back.pressed.connect(go.bind("main"))
 	row.add_child(back)
-	var titles := UiKit.vbox(0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.alignment = BoxContainer.ALIGNMENT_CENTER
-	titles.add_child(UiKit.label(title, 56, UiKit.CREAM, true))
-	if not subtitle.is_empty():
-		titles.add_child(UiKit.label(subtitle, 22, UiKit.CREAM_DIM))
-	row.add_child(titles)
+	row.add_child(UiKit.label(title, 60, Paper.current.text(), UiKit.MARKER))
+	var note := UiKit.label(subtitle, 28)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(note)
 	var badge := CoinBadge.new()
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)

@@ -87,6 +87,8 @@ func _ready() -> void:
 	_stage_id = GameState.selected_stage
 	_best = GameState.best_for(_stage_id, _vehicle_id)
 	_apply_stage_gravity(_stage_id)
+	Paper.current = StageLibrary.get_spec(_stage_id).paper
+	add_child(PenPass.new(Paper.current))
 	var backdrop := Backdrop.new()
 	backdrop.configure(_stage_id)
 	add_child(backdrop)
@@ -162,6 +164,7 @@ func _pause() -> void:
 	_pause_panel.resume_pressed.connect(_resume)
 	_pause_panel.quit_pressed.connect(_quit_run)
 	add_child(_pause_panel)
+	_hud.visible = false
 	get_tree().paused = true
 
 
@@ -171,6 +174,7 @@ func _resume() -> void:
 	remove_child(_pause_panel)
 	_pause_panel.queue_free()
 	_pause_panel = null
+	_hud.visible = true
 	get_tree().paused = false
 
 
@@ -378,6 +382,7 @@ func _end_run(title: String) -> void:
 	GameState.add_coins(_coins)
 	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 	Engine.time_scale = 1.0
+	_hud.visible = false
 	_results = ResultsPanel.new()
 	add_child(_results)
 	_results.show_results(title, distance, _coins, is_best)

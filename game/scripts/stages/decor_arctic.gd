@@ -2,12 +2,12 @@ class_name DecorArctic
 extends RefCounted
 ## Arctic night: snowy pines, frosted rock, ice sheen on the flats, drifts, crystals and glints.
 
-const PINE_DARK := Color("0f2c4a")
-const PINE_LIT := Color("3f79a0")
-const SNOW := Color(0.94, 0.98, 1.0, 0.92)
-const ICE_ROCK := Color("5a86b4")
-const ICE_ROCK_LIT := Color("c9e6fa")
-const CRYSTAL := Color("bfe6ff")
+const PINE_DARK := Ink.DENSE
+const PINE_LIT := Color(0.75, 0.75, 0.75)
+const SNOW := Ink.BARE
+const ICE_ROCK := Ink.HATCH
+const ICE_ROCK_LIT := Ink.FAINT
+const CRYSTAL := Ink.CYAN
 const SHEEN_DEPTH := 18.0
 const CAP_DEPTH := 8.0
 
@@ -57,8 +57,8 @@ static func _spire(m: StageMesh, foot: Vector2, height: float, rng: RandomNumber
 	var half := height * rng.randf_range(0.1, 0.16)
 	var lean := rng.randf_range(-0.2, 0.2) * height
 	var tip := foot + Vector2(lean, -height)
-	m.tri_gradient(foot + Vector2(-half, 6.0), foot + Vector2(half, 6.0), tip, Color("2d5c92"), Color("9fd4f4"), Color("e4f6ff"))
-	m.tri_gradient(foot + Vector2(0.0, 6.0), foot + Vector2(half, 6.0), tip, DecorKit.with_alpha(Color("7ec0ee"), 0.0), Color("d8f0ff"), Color("ffffff"))
+	m.tri_gradient(foot + Vector2(-half, 6.0), foot + Vector2(half, 6.0), tip, Ink.HATCH, Ink.OUTLINE, Ink.BARE)
+	m.tri_gradient(foot + Vector2(0.0, 6.0), foot + Vector2(half, 6.0), tip, DecorKit.with_alpha(Ink.CYAN, 0.0), Ink.CYAN, Ink.BARE)
 
 
 ## Ice crystals frozen into the soil band.
@@ -75,7 +75,7 @@ static func crystals(ctx: ChunkContext, m: StageMesh) -> void:
 		var right := c + Vector2(s * 0.55, 0.0)
 		var alpha := rng.randf_range(0.45, 0.85)
 		m.tri_gradient(left, top, right, DecorKit.with_alpha(CRYSTAL, alpha * 0.5), DecorKit.with_alpha(Color.WHITE, alpha), DecorKit.with_alpha(CRYSTAL, alpha * 0.8))
-		m.tri_gradient(left, right, bottom, DecorKit.with_alpha(CRYSTAL, alpha * 0.5), DecorKit.with_alpha(CRYSTAL, alpha * 0.8), DecorKit.with_alpha(Color("6fa8dc"), alpha * 0.6))
+		m.tri_gradient(left, right, bottom, DecorKit.with_alpha(CRYSTAL, alpha * 0.5), DecorKit.with_alpha(CRYSTAL, alpha * 0.8), DecorKit.with_alpha(Ink.CYAN, alpha * 0.6))
 
 
 ## A glassy band just under the surface that glows on the flat icy stretches.
@@ -88,8 +88,8 @@ static func sheen(ctx: ChunkContext, m: StageMesh) -> void:
 		var flat := 1.0 - ctx.shape.open_ice(p.x)
 		upper.append(p + Vector2(0.0, 2.0))
 		lower.append(p + Vector2(0.0, SHEEN_DEPTH + flat * 14.0))
-		c_upper.append(Color(0.8, 0.95, 1.0, 0.18 + flat * 0.5))
-		c_lower.append(Color(0.6, 0.85, 1.0, 0.0))
+		c_upper.append(Color(Ink.CYAN, 0.18 + flat * 0.5))
+		c_lower.append(Color(Ink.CYAN, 0.0))
 	var rows: Array[PackedVector2Array] = [upper, lower]
 	var colors: Array[PackedColorArray] = [c_upper, c_lower]
 	m.grid(rows, colors)
@@ -120,7 +120,7 @@ static func shards(ctx: ChunkContext, m: StageMesh) -> void:
 			var w := h * rng.randf_range(0.14, 0.24)
 			var tip := root + Vector2(i * 9.0 - 14.0 + rng.randf_range(-3.0, 3.0), -h)
 			var foot := root + Vector2(i * 9.0 - 14.0, 0.0)
-			m.tri_gradient(foot + Vector2(-w, 0.0), foot + Vector2(w, 0.0), tip, Color(0.45, 0.72, 0.95, 0.55), Color(0.8, 0.95, 1.0, 0.7), Color(1.0, 1.0, 1.0, 0.85))
+			m.tri_gradient(foot + Vector2(-w, 0.0), foot + Vector2(w, 0.0), tip, Color(Ink.CYAN, 0.55), Color(Ink.CYAN, 0.7), Ink.BARE)
 		x += rng.randf_range(700.0, 1500.0)
 
 
@@ -135,7 +135,7 @@ static func drifts(ctx: ChunkContext, m: StageMesh) -> void:
 		x += width * rng.randf_range(0.9, 1.7)
 	for i in 14:
 		var tx := ctx.random_x(10.0)
-		DecorKit.tuft(m, ctx.point_at(tx) + Vector2(0.0, 2.0), 5, 9.0, 20.0, 10.0, rng, Color("6c8fb4"), Color("e6f6ff"))
+		DecorKit.tuft(m, ctx.point_at(tx) + Vector2(0.0, 2.0), 5, 9.0, 20.0, 10.0, rng, Ink.DENSE, Ink.HATCH)
 
 
 ## Sparkles on the snow and diagonal glints on the ice.
@@ -144,7 +144,7 @@ static func glints(ctx: ChunkContext, m: StageMesh) -> void:
 	for i in 26:
 		var x := ctx.random_x(6.0)
 		var p := ctx.point_at(x) + Vector2(0.0, -rng.randf_range(1.0, 7.0))
-		DecorKit.star(m, p, rng.randf_range(3.0, 6.5), DecorKit.with_alpha(Color.WHITE, rng.randf_range(0.6, 0.95)), 4, 0.2)
+		DecorKit.star(m, p, rng.randf_range(3.0, 6.5), DecorKit.with_alpha(Ink.DENSE, rng.randf_range(0.6, 0.95)), 4, 0.2)
 	var x := ctx.x0
 	while x < ctx.x1:
 		var flat := 1.0 - ctx.shape.open_ice(x)

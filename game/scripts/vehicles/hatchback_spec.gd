@@ -2,10 +2,10 @@ class_name HatchbackSpec
 extends VehicleSpec
 ## Starter car: light, rear-wheel drive, short wheelbase, bouncy. Teal with a cream stripe.
 
-const BODY := Color("19b8b0")
-const BODY_LIGHT := Color("7ff0e2")
-const BODY_DARK := Color("0e7f86")
-const BODY_DEEP := Color("0a5a66")
+const BODY := Color("ff5a4a")
+const BODY_LIGHT := Color("ff7a66")
+const BODY_DARK := Color("e2402f")
+const BODY_DEEP := Color("a82a20")
 const TRIM := Color("1c2230")
 const BELT := -17.0
 const SILL := 30.0
@@ -48,13 +48,11 @@ func _init() -> void:
 	base_grip = 0.25
 	bot_air_gain = 0.0
 	bot_air_lead = 0.25
-	dust_color = Color(1.0, 0.8, 0.6, 0.26)
 	add_strut(0, Vector2(-30, 12), 7.0, TRIM)
 	add_strut(1, Vector2(30, 12), 7.0, TRIM)
 
 
 func draw_body(body: Node2D, overlay: Node2D) -> Node2D:
-	VehicleArt.beam(body, Vector2(98, -4), 300.0, 40.0)
 	VehicleArt.stroke(body, PackedVector2Array(OUTLINE), VehicleArt.INK, 5.0, true)
 	VehicleArt.shaded(body, Shapes.rounded(PackedVector2Array(OUTLINE), 8.0), BODY_LIGHT, BODY)
 	_draw_cabin(body)
@@ -116,7 +114,7 @@ func _draw_front(body: Node2D) -> void:
 	VehicleArt.soft(body, PackedVector2Array([Vector2(88, 4), Vector2(100, 4), Vector2(101, 16), Vector2(90, 17)]), TRIM, 2.5)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(91, 8), Vector2(100, 8)]), Color(VehicleArt.CHROME, 0.7), 1.2)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(90, 12), Vector2(100, 12)]), Color(VehicleArt.CHROME, 0.7), 1.2)
-	VehicleArt.headlight(body, Vector2(90, -6), Vector2(12, 8), 20.0)
+	VehicleArt.headlight(body, Vector2(90, -6), Vector2(12, 8))
 	VehicleArt.soft(body, PackedVector2Array([Vector2(86, 19), Vector2(103, 18), Vector2(103, 26), Vector2(94, 30), Vector2(86, 29)]), TRIM, 3.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(88, 21), Vector2(102, 20.5)]), Color(VehicleArt.CHROME, 0.8), 1.4)
 	VehicleArt.merged(body, [Shapes.circle(2.4, Vector2(93, 25), 8)], VehicleArt.LAMP)
@@ -124,7 +122,7 @@ func _draw_front(body: Node2D) -> void:
 
 
 func _draw_rear(body: Node2D) -> void:
-	VehicleArt.taillight(body, Vector2(-99, -4), Vector2(7, 16), 14.0)
+	VehicleArt.taillight(body, Vector2(-99, -4), Vector2(7, 16))
 	VehicleArt.soft(body, PackedVector2Array([Vector2(-103, 15), Vector2(-90, 17), Vector2(-90, SILL), Vector2(-97, SILL)]), TRIM, 3.0)
 	VehicleArt.stroke(body, PackedVector2Array([Vector2(-92, 27), Vector2(-108, 29)]), VehicleArt.CHROME, 5.0)
 	VehicleArt.merged(body, [Shapes.circle(2.4, Vector2(-108, 29), 8)], VehicleArt.INK)

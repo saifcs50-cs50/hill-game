@@ -88,8 +88,6 @@ func _surface_normal(i: int) -> Vector2:
 
 
 func _add_rim(chunk: Node2D) -> void:
-	var glow := Shapes.line(chunk, _ctx.top, Color(_spec.rim_color, _spec.rim_glow), _spec.rim_width * 4.8)
-	glow.position.y = _spec.rim_width * 1.5
 	Shapes.line(chunk, _ctx.top, _spec.rim_color, _spec.rim_width)
 
 
