@@ -13,7 +13,7 @@ if [[ -z "$GODOT" || ! -x "$GODOT" ]]; then
 fi
 
 "$GODOT" --headless --path game --import >/dev/null 2>&1
-"$GODOT" --headless --path game -s res://tests/run_all.gd
+"$GODOT" --headless --fixed-fps 60 --path game -s res://tests/run_all.gd
 if [[ "$1" == "test" ]]; then
   exit 0
 fi

@@ -15,6 +15,8 @@ var _screen_id := ""
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
+	Sfx.warm_up()
+	Music.stop_shared()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(MenuBackdrop.new())
 	_holder.set_anchors_preset(Control.PRESET_FULL_RECT)

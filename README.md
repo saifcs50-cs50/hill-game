@@ -38,14 +38,17 @@ folder, and a damaged save is set aside instead of crashing the game.
 ## Sound
 
 `game/scripts/audio/` synthesises a four-layer engine sound that follows wheel speed, effects (coin, fuel, landings,
-crash, trick, UI) and percussion-only music with one groove per stage. It isn't connected to the game yet (see
-[What works so far](#what-works-so-far)).
+crash, trick, UI) and percussion-only music with one groove per stage. Music is off until you switch it on in
+Settings. The two switches there mute the music and the effects, engine included.
 
 ## Controls
 
 Hold the right half of the screen for gas and the left half for brake and reverse; the two on-screen pedals light up
 when pressed. On a computer, use the Right and Left arrows, or click either half of the window (mouse clicks are
 emulated as touches). In the air, the same inputs rotate the vehicle.
+
+Android Back, Escape or the button in the top right corner pauses a run. Quitting from there keeps the coins you
+collected.
 
 ## Build and run
 
@@ -57,12 +60,14 @@ Open `game/project.godot` in the Godot editor and press play, or from a terminal
 godot --path game
 ```
 
-The tests are 93 headless checks in `game/tests/run_all.gd` (upgrade costs and effects, terrain determinism, flip counting)
-plus a separate audio check in `game/scripts/audio/audio_test.gd`:
+The headless tests in `game/tests/` cover upgrade costs and effects, terrain determinism, flip counting, pausing, how the
+chosen vehicle and its upgrades change a run, and the sound switches. There is a separate audio check in
+`game/scripts/audio/audio_test.gd`:
 
 ```bash
 godot --headless --path game --import
-godot --headless --path game -s res://tests/run_all.gd
+godot --headless --fixed-fps 60 --path game -s res://tests/run_all.gd
+godot --headless --path game -s res://scripts/audio/audio_test.gd
 ```
 
 `build.sh` does the import, the tests and a debug Android export (`./build.sh test` stops after the tests).
@@ -82,17 +87,18 @@ The APK export also needs the Godot 4.7 Android export templates and the Android
 
 Checked on the current tree, on a Mac with Godot 4.7.2:
 
-- The 93 headless checks pass, and so does the audio check.
-- The run scene's test bot drove for 20 s of game time, headless: no physics instability, and tricks fired.
-- `build.sh` exported a debug-signed APK of about 28 MB.
+- The headless tests and the audio check pass.
+- The run uses the vehicle, upgrades and fuel tank from the garage. In the tests, a hatchback with every upgrade at
+  level 10 covers 19.9 m in the first two seconds of full gas and a stock one 13.3 m.
+- The test bot drove each of the four vehicles on each of the four stages for 20 s of game time, headless, with no
+  physics instability.
+- `build.sh` exported a debug-signed APK of about 28 MB from an earlier version.
 
 Not done or not checked:
 
-- Vehicle choice and upgrades don't reach the run. The garage and the vehicle code support them
-  (`Vehicle.setup(id, upgrades)`), but the run scene always spawns the starter hatchback with stock upgrades. Fuel
-  time in the run is a fixed constant.
-- The audio isn't wired in. It is built and tested on its own, but nothing plays it, so the music and sound switches
-  in Settings are saved and change nothing you can hear.
+- Nobody has judged the sound by ear yet. The tests check that the right sounds play and that the switches mute them.
+- On the Arctic stage the test bot gets stuck at about 44 m with a stock hatchback or pickup, so that stage needs
+  tuning or a check with a person driving.
 - This version hasn't been measured on a phone. An earlier build ran on a real Android phone, but frame rate with
   several vehicles, other devices and the final audio mix are unchecked.
 - The screens are laid out for a wide landscape viewport (1280 x 720, scaled).
@@ -110,7 +116,7 @@ game/
     stages/                      stage data, terrain height functions, decoration, sky and parallax
     ui/                          menu screens and widgets, all drawn in code
     audio/                       synthesised engine, sound effects and percussion music, plus audio_test.gd
-  tests/run_all.gd               headless test runner
+  tests/                         headless tests; run_all.gd runs them all
 build.sh, env.sh                 import, test and Android export
 ```
 

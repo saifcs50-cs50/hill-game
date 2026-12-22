@@ -49,6 +49,12 @@ static func shared() -> Music:
 	return _shared
 
 
+## Fades out the shared instance if there is one.
+static func stop_shared() -> void:
+	if is_instance_valid(_shared):
+		_shared.stop()
+
+
 func _ready() -> void:
 	name = "Music"
 	AudioBuses.ensure()

@@ -52,6 +52,7 @@ func _init() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button_down.connect(_on_down)
 	button_up.connect(_on_up)
+	pressed.connect(Sfx.play_ui_click)
 	resized.connect(_update_pivot)
 
 

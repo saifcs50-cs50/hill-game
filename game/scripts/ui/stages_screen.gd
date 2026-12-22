@@ -103,6 +103,7 @@ func _on_coins_changed(_coins: int) -> void:
 func _on_action(stage_id: String) -> void:
 	if not GameState.owns_stage(stage_id):
 		if GameState.buy_stage(stage_id):
+			Sfx.play_ui_purchase()
 			GameState.select_stage(stage_id)
 	else:
 		GameState.select_stage(stage_id)

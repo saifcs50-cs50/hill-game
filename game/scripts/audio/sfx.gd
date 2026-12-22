@@ -112,6 +112,7 @@ class Pool extends Node:
 
 	func _ready() -> void:
 		name = "SfxPool"
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		for i in POOL_SIZE:
 			var player := AudioStreamPlayer.new()
 			player.bus = AudioBuses.SFX

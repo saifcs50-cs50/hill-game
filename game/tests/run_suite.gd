@@ -3,25 +3,26 @@ extends RefCounted
 ## Base for test suites that drive the real run scene. Progress goes to a throwaway save file, so
 ## running the tests never touches the player's own save.
 
-const SAVE_PATH := "user://test_save.cfg"
 const RUN_SCENE := "res://main.tscn"
 const MAX_WAIT_FRAMES := 1200
 
 var tree: SceneTree
 var check: Callable
 var state: Node
+## One file per process, so suites can run at the same time.
+var save_path := "user://test_save_%d.cfg" % OS.get_process_id()
 
 
 func setup(scene_tree: SceneTree, check_function: Callable) -> void:
 	tree = scene_tree
 	check = check_function
 	state = tree.root.get_node("GameState")
-	state.save_path = SAVE_PATH
+	state.save_path = save_path
 	load_save({})
 
 
 func tear_down() -> void:
-	DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.remove_absolute(save_path)
 	state.load_game()
 
 
@@ -31,13 +32,13 @@ func run() -> void:
 
 ## Replaces the test save with `sections` ({section: {key: value}}) and loads it. Empty = no save.
 func load_save(sections: Dictionary) -> void:
-	DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.remove_absolute(save_path)
 	if not sections.is_empty():
 		var file := ConfigFile.new()
 		for section: String in sections:
 			for key: String in sections[section]:
 				file.set_value(section, key, sections[section][key])
-		file.save(SAVE_PATH)
+		file.save(save_path)
 	state.load_game()
 
 

@@ -288,6 +288,7 @@ func _on_action() -> void:
 	var id := _current_id()
 	if not GameState.owns_vehicle(id):
 		if GameState.buy_vehicle(id):
+			Sfx.play_ui_purchase()
 			GameState.select_vehicle(id)
 	else:
 		GameState.select_vehicle(id)
@@ -295,4 +296,5 @@ func _on_action() -> void:
 
 func _on_upgrade(key: String) -> void:
 	if GameState.upgrade(_current_id(), key):
+		Sfx.play_ui_purchase()
 		((_rows[key] as Dictionary)["bars"] as PipBar).flash()

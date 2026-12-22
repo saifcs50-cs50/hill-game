@@ -27,6 +27,7 @@ func _test_back_pauses_and_resumes() -> void:
 	await tree.process_frame
 	check.call(tree.paused, "Back during a run pauses it")
 	check.call(_panel(game) != null, "Back during a run shows the pause panel")
+	check.call(game._hud._pedals[true].get_theme_stylebox("panel").bg_color == Hud.PANEL, "the gas pedal does not stay lit while paused")
 	var x: float = game._car.chassis.global_position.x
 	var fuel: float = game._fuel
 	await ticks(30)
@@ -91,6 +92,11 @@ func _test_quit_run_banks_coins() -> void:
 		check.call(not tree.paused, "quitting the run unpauses the game")
 		check.call(state.coins == 35, "quitting the run banks its coins (got %d)" % state.coins)
 		check.call(state.runs_played == 1, "a run you quit still counts as one run (got %d)" % state.runs_played)
+		var shown_distance: String = game._hud._distance.text
+		for body: RigidBody2D in [game._car.chassis] + game._car.wheels:
+			body.linear_velocity.x = 600.0
+		await ticks(60)
+		check.call(game._hud._distance.text == shown_distance, "the distance on screen stops at the end of the run")
 		press_back()
 		await tree.process_frame
 		check.call(not tree.paused, "Back does nothing in the moment before the results show")

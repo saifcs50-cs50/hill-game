@@ -1,10 +1,14 @@
 extends SceneTree
-## Headless test runner: `$GODOT --headless --path game -s res://tests/run_all.gd`.
-## Exits with code 1 if any check fails.
+## Headless test runner: `$GODOT --headless --fixed-fps 60 --path game -s res://tests/run_all.gd`
+## (--fixed-fps runs the driving tests faster than real time).
+## Exits with code 1 if any check fails. `-- --suite=pause` runs only tests/test_pause.gd, so suites
+## can run side by side; `-- --suite=basics` runs only the checks in this file.
 
 ## Suites that need the autoloads or a live run. They are loaded at run time, once the autoloads exist.
 const SUITES: Array[String] = [
 	"res://tests/test_pause.gd",
+	"res://tests/test_run_setup.gd",
+	"res://tests/test_audio_wiring.gd",
 ]
 
 var _failures := 0
@@ -12,14 +16,25 @@ var _checks := 0
 
 
 func _initialize() -> void:
-	_test_upgrade_costs()
-	_test_upgrade_effects()
-	_test_terrain_is_deterministic()
-	_test_stunt_flip_count()
+	var only := _requested_suite()
+	if only.is_empty() or only == "basics":
+		_test_upgrade_costs()
+		_test_upgrade_effects()
+		_test_terrain_is_deterministic()
+		_test_stunt_flip_count()
 	for path in SUITES:
-		await _run_suite(path)
+		if only.is_empty() or path.ends_with("/test_%s.gd" % only):
+			await _run_suite(path)
+	_check(_checks > 0, "unknown suite '%s'" % only)
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _requested_suite() -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--suite="):
+			return argument.trim_prefix("--suite=")
+	return ""
 
 
 func _run_suite(path: String) -> void:

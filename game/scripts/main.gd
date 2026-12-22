@@ -4,9 +4,10 @@ extends Node2D
 ## Test modes (debug only): `--autodrive` or a `user://autodrive` file lets a bot drive;
 ## `--bench` or a `user://bench` file adds three bot vehicles and never ends the run.
 
-const FUEL_SECONDS := 45.0
 const PX_PER_M := 100.0
 const START_X := 500.0
+## How far above its resting height a vehicle is dropped in.
+const SPAWN_DROP := 12.0
 const RESULTS_DELAY := 0.9
 const SLOW_MOTION := 0.35
 const BENCH_BOTS := 3
@@ -19,11 +20,15 @@ const CRASH_SHAKE := 16.0
 
 var _terrain: Terrain
 var _car: Vehicle
+## The vehicle and stage of this run, fixed at the start so its result is stored under the right names.
+var _vehicle_id := ""
+var _stage_id := ""
 var _bots: Array[Vehicle] = []
 var _stuck := {}
 var _cam: Camera2D
 var _hud: Hud
 var _stunts: Stunts
+var _audio: RunAudio
 var _pause_panel: PausePanel
 var _results: ResultsPanel
 var _shake := 0.0
@@ -46,18 +51,19 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_bench = args.has("--bench") or FileAccess.file_exists("user://bench")
 	_autodrive = _bench or args.has("--autodrive") or FileAccess.file_exists("user://autodrive")
-	_best = GameState.best_for(GameState.selected_stage, GameState.selected_vehicle)
-	var stage_id: String = GameState.selected_stage
-	_apply_stage_gravity(stage_id)
+	_vehicle_id = GameState.selected_vehicle
+	_stage_id = GameState.selected_stage
+	_best = GameState.best_for(_stage_id, _vehicle_id)
+	_apply_stage_gravity(_stage_id)
 	var backdrop := Backdrop.new()
-	backdrop.configure(stage_id)
+	backdrop.configure(_stage_id)
 	add_child(backdrop)
 	_terrain = Terrain.new()
-	_terrain.configure(stage_id)
+	_terrain.configure(_stage_id)
 	_terrain.chunk_created.connect(_on_chunk_created)
 	add_child(_terrain)
 	_terrain.update(START_X)
-	_car = _spawn_vehicle(START_X, _autodrive)
+	_car = _spawn_player(START_X)
 	if _bench:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
@@ -73,6 +79,10 @@ func _ready() -> void:
 	_stunts.trick_landed.connect(_on_trick_landed)
 	add_child(_stunts)
 	_stunts.watch(_car)
+	_audio = RunAudio.new()
+	add_child(_audio)
+	if not _bench:
+		_audio.start(_car, _vehicle_id, _stage_id)
 
 
 ## Gravity lives in the physics space, which survives scene reloads, so it is set at every run start.
@@ -107,6 +117,7 @@ func _go_back() -> void:
 
 func _pause() -> void:
 	_touches.clear()
+	_hud.set_pedals(false, false)
 	_pause_panel = PausePanel.new(_coins)
 	_pause_panel.resume_pressed.connect(_resume)
 	_pause_panel.quit_pressed.connect(_quit_run)
@@ -161,7 +172,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_hud.set_stats(_distance(), maxf(_best, _distance()), _coins, _fuel)
+	if _running:
+		_hud.set_stats(_distance(), maxf(_best, _distance()), _coins, _fuel)
 	if OS.is_debug_build():
 		_log_perf(delta)
 
@@ -182,22 +194,32 @@ func _log_perf(delta: float) -> void:
 	_perf_worst = 0.0
 
 
-func _spawn_vehicle(x: float, bot: bool) -> Vehicle:
+func _spawn_player(x: float) -> Vehicle:
+	return _spawn_vehicle(x, _autodrive, _vehicle_id, GameState.upgrades_for(_vehicle_id))
+
+
+## Without a vehicle id this is a stock starter vehicle, which is what the benchmark bots drive.
+func _spawn_vehicle(x: float, bot: bool, vehicle_id: String = Vehicle.DEFAULT_ID, upgrades: Dictionary = {}) -> Vehicle:
 	var vehicle := Vehicle.new()
+	vehicle.setup(vehicle_id, upgrades)
 	vehicle.is_bot = bot
-	vehicle.position = Vector2(x, _terrain.height_at(x) - 80.0)
+	vehicle.position = Vector2(x, _terrain.height_at(x) - vehicle.ride_height() - SPAWN_DROP)
 	vehicle.crashed.connect(_on_crashed.bind(vehicle))
 	add_child(vehicle)
 	return vehicle
 
 
 func _tick_run(delta: float, body: RigidBody2D) -> void:
-	_fuel = maxf(_fuel - delta / FUEL_SECONDS, 0.0)
+	var had_fuel := _fuel > 0.0
+	_fuel = maxf(_fuel - delta / _car.fuel_seconds(), 0.0)
+	if had_fuel and _fuel <= 0.0:
+		_audio.out_of_fuel()
 	if _fuel <= 0.0:
 		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0
 		if _stopped_for > 1.2:
 			_end_run("OUT OF FUEL")
 	if body.global_position.y > _terrain.height_at(body.global_position.x) + 500.0:
+		Sfx.play_crash()
 		_end_run("CRASHED!")
 
 
@@ -223,7 +245,7 @@ func _respawn_lead() -> void:
 	_stuck.erase(_car)
 	var x := _car.chassis.global_position.x + 200.0
 	_car.queue_free()
-	_car = _spawn_vehicle(x, true)
+	_car = _spawn_player(x)
 	_stunts.watch(_car)
 
 
@@ -268,18 +290,24 @@ func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2) -> void:
 	chunk.add_child(pickup)
 
 
+## A wreck can still roll over pickups, but the run's coins are banked by then.
 func _on_collected(kind: int) -> void:
+	if not _running:
+		return
 	if kind == Pickup.COIN:
 		_coins += Catalog.COIN_VALUE
+		_audio.coin()
 	else:
 		_fuel = 1.0
 		_stopped_for = 0.0
+		_audio.fuel()
 
 
 func _on_trick_landed(label: String, coins: int, combo: int) -> void:
 	if not _running:
 		return
 	_coins += coins
+	Sfx.play_trick(combo)
 	_hud.show_trick(label, coins, combo)
 	_shake = maxf(_shake, 3.0 + combo)
 	if _autodrive:
@@ -295,6 +323,7 @@ func _on_crashed(vehicle: Vehicle) -> void:
 		return
 	if _autodrive:
 		print("HEAD HIT at x=%.0f" % _car.chassis.global_position.x)
+	Sfx.play_crash()
 	Engine.time_scale = SLOW_MOTION
 	_shake = CRASH_SHAKE
 	_stunts.break_combo()
@@ -305,8 +334,9 @@ func _end_run(title: String) -> void:
 	if not _running:
 		return
 	_running = false
+	_audio.stop_engine()
 	var distance := _distance()
-	var is_best := GameState.record_run(GameState.selected_stage, GameState.selected_vehicle, distance, _coins)
+	var is_best := GameState.record_run(_stage_id, _vehicle_id, distance, _coins)
 	GameState.add_coins(_coins)
 	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 	Engine.time_scale = 1.0

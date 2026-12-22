@@ -6,14 +6,19 @@ extends Node
 ## starts a fresh game and a damaged one is copied aside (save.corrupt.cfg) and then ignored.
 ##
 ## Save layout (ConfigFile): [meta] [owned] [upgrades.<vehicle>] [best.<stage>] [stats] [settings].
-## An old file that only has [run] best=... is migrated to the Meadow / Hatchback best.
+## Version 1 stored starter-vehicle distances under the selected vehicle, so only the starter's bests
+## are read from it. An older file that only has [run] best=... is migrated to the Meadow / Hatchback best.
 
 signal coins_changed(coins: int)
 signal progress_changed
 signal settings_changed
 
 const SAVE_PATH := "user://save.cfg"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+## Before this version every run used the starter vehicle, whichever one was selected.
+const VEHICLES_WIRED_VERSION := 2
+## Before this version the music switch was saved as on by default but nothing played.
+const MUSIC_WIRED_VERSION := 2
 const START_VEHICLE := "hatchback"
 const START_STAGE := "meadow"
 const LEGACY_SECTION := "run"
@@ -59,7 +64,8 @@ var _best := {}
 var _runs := 0
 var _total_distance := 0.0
 var _total_coins := 0
-var _music_on := true
+## Music is opt-in; engine and effects are on.
+var _music_on := false
 var _sfx_on := true
 
 
@@ -210,6 +216,7 @@ func set_music(enabled: bool) -> void:
 	if enabled == _music_on:
 		return
 	_music_on = enabled
+	_apply_audio_switches()
 	settings_changed.emit()
 	save_game()
 
@@ -218,6 +225,7 @@ func set_sfx(enabled: bool) -> void:
 	if enabled == _sfx_on:
 		return
 	_sfx_on = enabled
+	_apply_audio_switches()
 	settings_changed.emit()
 	save_game()
 
@@ -256,7 +264,7 @@ func save_game() -> bool:
 ## Reads the save file. Missing or damaged files give a fresh game; bad values are repaired.
 func load_game() -> void:
 	_reset_progress_state()
-	_music_on = true
+	_music_on = false
 	_sfx_on = true
 	if not FileAccess.file_exists(save_path):
 		_announce()
@@ -281,7 +289,14 @@ func _commit(coins_changed_too: bool = true) -> void:
 	save_game()
 
 
+## The switches mute the audio buses, so they work whatever is playing.
+func _apply_audio_switches() -> void:
+	AudioBuses.set_music_enabled(_music_on)
+	AudioBuses.set_sfx_enabled(_sfx_on)
+
+
 func _announce() -> void:
+	_apply_audio_switches()
 	coins_changed.emit(_coins)
 	progress_changed.emit()
 	settings_changed.emit()
@@ -329,7 +344,8 @@ func _read_progress(file: ConfigFile) -> void:
 	_runs = maxi(_to_int(file.get_value("stats", "runs", 0)), 0)
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)
 	_total_coins = maxi(_to_int(file.get_value("stats", "total_coins", 0)), 0)
-	_music_on = bool(file.get_value("settings", "music", true))
+	var version := _to_int(file.get_value("meta", "version", 1))
+	_music_on = version >= MUSIC_WIRED_VERSION and bool(file.get_value("settings", "music", false))
 	_sfx_on = bool(file.get_value("settings", "sfx", true))
 
 
@@ -344,10 +360,12 @@ func _read_upgrades(file: ConfigFile) -> void:
 
 
 func _read_best(file: ConfigFile) -> void:
+	var version := _to_int(file.get_value("meta", "version", 1))
+	var trusted: Array = Catalog.VEHICLES.keys() if version >= VEHICLES_WIRED_VERSION else [START_VEHICLE]
 	for stage_id: String in Catalog.STAGES:
 		var section := "best." + stage_id
 		var per_vehicle := {}
-		for vehicle_id: String in Catalog.VEHICLES:
+		for vehicle_id: String in trusted:
 			var distance := _to_float(file.get_value(section, vehicle_id, 0.0))
 			if distance > 0.0:
 				per_vehicle[vehicle_id] = distance

@@ -21,7 +21,7 @@ jobs:
       - name: Tests
         shell: bash
         run: |
-          "$GODOT" --headless --path game -s res://tests/run_all.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          "$GODOT" --headless --fixed-fps 60 --path game -s res://tests/run_all.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
           "$GODOT" --headless --path game -s res://scripts/audio/audio_test.gd 2>&1 | tee "$RUNNER_TEMP/audio.log"
           if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP"/*.log; then exit 1; fi
           grep -q "checks, 0 failed" "$RUNNER_TEMP/tests.log"
