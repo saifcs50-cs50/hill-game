@@ -16,6 +16,8 @@ const TRICK_TOP := 150.0
 const TRICK_STEP := 54.0
 const TRICK_HOLD := 1.1
 
+## Everything on screen sits in here, so a cutout inset moves it all at once.
+var _root := Control.new()
 var _distance: Label
 var _best: Label
 var _coins: Label
@@ -31,6 +33,10 @@ var _tricks: Array[Label] = []
 
 func _ready() -> void:
 	layer = 10
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	set_insets(UiKit.screen_insets(get_viewport()))
 	_distance = _label(Vector2(0, 0), Vector2(56, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_LEFT)
 	_best = _label(Vector2(0, 0), Vector2(58, 84), Vector2(420, 34), 22, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins = _label(Vector2(1, 0), Vector2(-556, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -46,6 +52,14 @@ func _ready() -> void:
 	_pedals[true] = _pedal(Vector2(1, 1), Vector2(-256, -230), "GAS")
 	_pause = _pause_button()
 	_build_overlay()
+
+
+## Keeps the HUD clear of the strips (left, top, right, bottom) that the screen's cutout covers.
+func set_insets(insets: Vector4) -> void:
+	_root.offset_left = insets.x
+	_root.offset_top = insets.y
+	_root.offset_right = -insets.z
+	_root.offset_bottom = -insets.w
 
 
 ## Where a touch means pause instead of gas. The run scene reads touches itself, because Android
@@ -133,7 +147,7 @@ func _pause_button() -> Panel:
 	return panel
 
 
-func _label(anchor: Vector2, offset: Vector2, size: Vector2, font_size: int, align: HorizontalAlignment, parent: Node = self) -> Label:
+func _label(anchor: Vector2, offset: Vector2, size: Vector2, font_size: int, align: HorizontalAlignment, parent: Node = _root) -> Label:
 	var settings := LabelSettings.new()
 	settings.font_size = font_size
 	settings.font_color = Color("fff6e6")
@@ -146,7 +160,7 @@ func _label(anchor: Vector2, offset: Vector2, size: Vector2, font_size: int, ali
 	return label
 
 
-func _place(control: Control, anchor: Vector2, offset: Vector2, size: Vector2, parent: Node = self) -> void:
+func _place(control: Control, anchor: Vector2, offset: Vector2, size: Vector2, parent: Node = _root) -> void:
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	control.anchor_left = anchor.x
 	control.anchor_right = anchor.x

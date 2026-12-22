@@ -23,6 +23,11 @@ var _combo := 0
 var _since_trick := 0.0
 
 
+## Whole flips in `turned` radians, either way round. A slightly short rotation still counts.
+static func flips_for(turned: float) -> int:
+	return int((absf(turned) + FLIP_TOLERANCE) / TAU)
+
+
 func watch(vehicle: Vehicle) -> void:
 	_vehicle = vehicle
 	_reset_air()
@@ -56,7 +61,7 @@ func _on_landed() -> void:
 	var upright := absf(wrapf(_vehicle.chassis.global_rotation, -PI, PI)) < UPRIGHT_LIMIT
 	if not upright:
 		return
-	var flips := int((absf(_turned) + FLIP_TOLERANCE) / TAU)
+	var flips := flips_for(_turned)
 	var parts: Array[String] = []
 	var coins := 0
 	if flips > 0:

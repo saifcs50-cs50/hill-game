@@ -11,8 +11,18 @@ const BACK_WIDTH := 210.0
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "top", "right", "bottom"]:
-		add_theme_constant_override("margin_" + side, UiKit.MARGIN)
+	set_insets(Vector4.ZERO)
+
+
+func _enter_tree() -> void:
+	set_insets(UiKit.screen_insets(get_viewport()))
+
+
+## Widens the margins by the strips (left, top, right, bottom) that the screen's cutout covers.
+func set_insets(insets: Vector4) -> void:
+	var sides := ["left", "top", "right", "bottom"]
+	for i in sides.size():
+		add_theme_constant_override("margin_" + sides[i], UiKit.MARGIN + ceili(insets[i]))
 
 
 ## Page skeleton: header on top, then the returned body container filling the rest.

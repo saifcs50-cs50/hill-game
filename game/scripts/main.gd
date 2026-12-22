@@ -1,7 +1,7 @@
 extends Node2D
 ## Demo run: drive as far as possible before the dummy's head hits or fuel runs out.
 ##
-## Test modes (debug only): `--autodrive` or a `user://autodrive` file lets a bot drive;
+## Test modes (debug builds only): `--autodrive` or a `user://autodrive` file lets a bot drive;
 ## `--bench` or a `user://bench` file adds three bot vehicles and never ends the run.
 
 const PX_PER_M := 100.0
@@ -17,6 +17,37 @@ const STUCK_SECONDS := 3.0
 const LAG_BEHIND := 1800.0
 const SHAKE_DECAY := 40.0
 const CRASH_SHAKE := 16.0
+
+## The camera looks ahead of the car, further the faster it goes, and zooms out with speed.
+const CAM_AHEAD := Vector2(240.0, -60.0)
+const CAM_SPEED_LEAD := 0.28
+const CAM_FALL_LEAD := 0.1
+const CAM_FALL_MIN := -80.0
+const CAM_FALL_MAX := 120.0
+const CAM_FOLLOW_RATE := 5.0
+const ZOOM_STILL := 1.25
+const ZOOM_FAST := 0.9
+const ZOOM_FAST_SPEED := 1500.0
+const ZOOM_RATE := 2.0
+
+## Each terrain chunk has one arc of coins; one chunk in FUEL_EVERY_CHUNKS also has a fuel can.
+const COINS_AT := 1100.0
+const COINS_PER_ARC := 5
+const COIN_SPACING := 72.0
+const COIN_HEIGHT := 72.0
+const COIN_ARC_RISE := 48.0
+## No coins this close to the start line.
+const COIN_FREE_START := 700.0
+const FUEL_EVERY_CHUNKS := 6
+const FUEL_CHUNK := 4
+const FUEL_AT := 1500.0
+const FUEL_HEIGHT := 66.0
+
+## With an empty tank the run ends once the car has stayed this slow for this long.
+const EMPTY_STOP_SPEED := 30.0
+const EMPTY_STOP_SECONDS := 1.2
+## This far under the ground means the car has fallen through or off the terrain.
+const FALL_DEPTH := 500.0
 
 var _terrain: Terrain
 var _car: Vehicle
@@ -48,9 +79,10 @@ var _perf_worst := 0.0
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
-	var args := OS.get_cmdline_user_args()
-	_bench = args.has("--bench") or FileAccess.file_exists("user://bench")
-	_autodrive = _bench or args.has("--autodrive") or FileAccess.file_exists("user://autodrive")
+	var modes := test_modes(OS.get_cmdline_user_args(),
+		func(path: String) -> bool: return FileAccess.file_exists(path), OS.is_debug_build())
+	_bench = modes["bench"]
+	_autodrive = modes["autodrive"]
 	_vehicle_id = GameState.selected_vehicle
 	_stage_id = GameState.selected_stage
 	_best = GameState.best_for(_stage_id, _vehicle_id)
@@ -68,8 +100,9 @@ func _ready() -> void:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
 	_cam = Camera2D.new()
-	_cam.position = _car.position + Vector2(240.0, -60.0)
-	_cam.zoom = Vector2(1.25, 1.25)
+	_cam.position = _car.position + CAM_AHEAD
+	_cam.zoom = Vector2(ZOOM_STILL, ZOOM_STILL)
+	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(_cam)
 	_cam.make_current()
 	_cam.reset_physics_interpolation()
@@ -83,6 +116,13 @@ func _ready() -> void:
 	add_child(_audio)
 	if not _bench:
 		_audio.start(_car, _vehicle_id, _stage_id)
+
+
+## Which bots this launch asked for. A release build never has any.
+static func test_modes(args: PackedStringArray, has_file: Callable, debug_build: bool) -> Dictionary:
+	var bench: bool = debug_build and (args.has("--bench") or has_file.call("user://bench"))
+	var autodrive: bool = bench or (debug_build and (args.has("--autodrive") or has_file.call("user://autodrive")))
+	return {"autodrive": autodrive, "bench": bench}
 
 
 ## Gravity lives in the physics space, which survives scene reloads, so it is set at every run start.
@@ -215,10 +255,10 @@ func _tick_run(delta: float, body: RigidBody2D) -> void:
 	if had_fuel and _fuel <= 0.0:
 		_audio.out_of_fuel()
 	if _fuel <= 0.0:
-		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0
-		if _stopped_for > 1.2:
+		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < EMPTY_STOP_SPEED else 0.0
+		if _stopped_for > EMPTY_STOP_SECONDS:
 			_end_run("OUT OF FUEL")
-	if body.global_position.y > _terrain.height_at(body.global_position.x) + 500.0:
+	if body.global_position.y > _terrain.height_at(body.global_position.x) + FALL_DEPTH:
 		Sfx.play_crash()
 		_end_run("CRASHED!")
 
@@ -251,12 +291,13 @@ func _respawn_lead() -> void:
 
 func _follow(delta: float, body: RigidBody2D) -> void:
 	var v := body.linear_velocity
-	var target := body.global_position + Vector2(240.0 + v.x * 0.28, -60.0 + clampf(v.y * 0.1, -80.0, 120.0))
-	_cam.global_position = _cam.global_position.lerp(target, 1.0 - exp(-5.0 * delta))
+	var lead := Vector2(v.x * CAM_SPEED_LEAD, clampf(v.y * CAM_FALL_LEAD, CAM_FALL_MIN, CAM_FALL_MAX))
+	var target := body.global_position + CAM_AHEAD + lead
+	_cam.global_position = _cam.global_position.lerp(target, 1.0 - exp(-CAM_FOLLOW_RATE * delta))
 	_shake = move_toward(_shake, 0.0, SHAKE_DECAY * delta)
 	_cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
-	var zoom := lerpf(1.25, 0.9, clampf(v.length() / 1500.0, 0.0, 1.0))
-	_cam.zoom = _cam.zoom.lerp(Vector2(zoom, zoom), 1.0 - exp(-2.0 * delta))
+	var zoom := lerpf(ZOOM_STILL, ZOOM_FAST, clampf(v.length() / ZOOM_FAST_SPEED, 0.0, 1.0))
+	_cam.zoom = _cam.zoom.lerp(Vector2(zoom, zoom), 1.0 - exp(-ZOOM_RATE * delta))
 
 
 func _distance() -> float:
@@ -269,17 +310,14 @@ func _is_gas_side(point: Vector2) -> bool:
 
 func _on_chunk_created(chunk: Node2D, index: int) -> void:
 	var x0 := index * Terrain.CHUNK_WIDTH
-	for group in 1:
-		var group_x := x0 + 1100.0
-		if group_x < START_X + 700.0:
-			continue
-		for k in 5:
-			var x := group_x + k * 72.0
-			var lift := 72.0 + sin(PI * k / 4.0) * 48.0
+	if x0 + COINS_AT >= START_X + COIN_FREE_START:
+		for k in COINS_PER_ARC:
+			var x := x0 + COINS_AT + k * COIN_SPACING
+			var lift := COIN_HEIGHT + sin(PI * k / (COINS_PER_ARC - 1)) * COIN_ARC_RISE
 			_spawn_pickup(chunk, Pickup.COIN, Vector2(x, _terrain.height_at(x) - lift))
-	if index > 0 and index % 6 == 4:
-		var fuel_x := x0 + 1500.0
-		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - 66.0))
+	if index > 0 and index % FUEL_EVERY_CHUNKS == FUEL_CHUNK:
+		var fuel_x := x0 + FUEL_AT
+		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - FUEL_HEIGHT))
 
 
 func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2) -> void:

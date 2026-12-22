@@ -30,6 +30,26 @@ const COIN_PIXELS := 64
 static var _coin_texture: ImageTexture
 
 
+## The left, top, right and bottom strips of the window that a camera hole or rounded corner covers,
+## in viewport units. `window` and `safe` (the display's safe area) are in pixels.
+static func insets_for(window: Vector2, safe: Rect2, viewport: Vector2) -> Vector4:
+	var unit := viewport / window
+	return Vector4(
+		maxf(safe.position.x, 0.0) * unit.x,
+		maxf(safe.position.y, 0.0) * unit.y,
+		maxf(window.x - safe.end.x, 0.0) * unit.x,
+		maxf(window.y - safe.end.y, 0.0) * unit.y)
+
+
+## The insets of this device. Only phones are asked: on a desktop the safe area is about the whole
+## screen, not the game window.
+static func screen_insets(viewport: Viewport) -> Vector4:
+	if not OS.has_feature("mobile"):
+		return Vector4.ZERO
+	return insets_for(Vector2(DisplayServer.window_get_size()),
+		Rect2(DisplayServer.get_display_safe_area()), viewport.get_visible_rect().size)
+
+
 ## Rounded translucent panel with a subtle border and a soft drop shadow.
 static func panel_style(fill: Color = PANEL_FILL, radius: int = PANEL_RADIUS, padding: int = 18, shadow: bool = true) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()

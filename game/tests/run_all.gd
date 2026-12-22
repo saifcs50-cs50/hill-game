@@ -9,6 +9,8 @@ const SUITES: Array[String] = [
 	"res://tests/test_pause.gd",
 	"res://tests/test_run_setup.gd",
 	"res://tests/test_audio_wiring.gd",
+	"res://tests/test_game_state.gd",
+	"res://tests/test_safe_area.gd",
 ]
 
 var _failures := 0
@@ -74,17 +76,26 @@ func _test_upgrade_effects() -> void:
 
 
 func _test_terrain_is_deterministic() -> void:
-	var a := Terrain.new()
-	var b := Terrain.new()
-	for x in [0.0, 650.0, 1234.5, 9000.0, 52000.0]:
-		_check(is_equal_approx(a.height_at(x), b.height_at(x)), "terrain height must match at x=%s" % x)
-	_check(is_equal_approx(a.height_at(0.0), a.height_at(500.0)), "the start area must be flat")
-	a.free()
-	b.free()
+	var heights := {}
+	for stage_id: String in Catalog.STAGE_ORDER:
+		var a := Terrain.new()
+		var b := Terrain.new()
+		a.configure(stage_id)
+		b.configure(stage_id)
+		var profile: Array[float] = []
+		for x in [0.0, 650.0, 1234.5, 9000.0, 52000.0]:
+			_check(is_equal_approx(a.height_at(x), b.height_at(x)), "%s height must match at x=%s" % [stage_id, x])
+			profile.append(a.height_at(x))
+		_check(is_equal_approx(a.height_at(0.0), a.height_at(500.0)), "%s start area must be flat" % stage_id)
+		for other: String in heights:
+			_check(heights[other] != profile, "%s and %s must not have the same ground" % [stage_id, other])
+		heights[stage_id] = profile
+		a.free()
+		b.free()
 
 
 func _test_stunt_flip_count() -> void:
-	var tolerance := Stunts.FLIP_TOLERANCE
-	_check(int((TAU - 0.4 + tolerance) / TAU) == 1, "a slightly short rotation still counts as a flip")
-	_check(int((PI + tolerance) / TAU) == 0, "half a rotation is not a flip")
-	_check(int((2.0 * TAU + tolerance) / TAU) == 2, "two rotations count as two flips")
+	_check(Stunts.flips_for(TAU - 0.4) == 1, "a slightly short rotation still counts as a flip")
+	_check(Stunts.flips_for(-TAU) == 1, "a backwards rotation counts too")
+	_check(Stunts.flips_for(PI) == 0, "half a rotation is not a flip")
+	_check(Stunts.flips_for(2.0 * TAU) == 2, "two rotations count as two flips")

@@ -61,7 +61,8 @@ godot --path game
 ```
 
 The headless tests in `game/tests/` cover upgrade costs and effects, terrain determinism, flip counting, pausing, how the
-chosen vehicle and its upgrades change a run, and the sound switches. There is a separate audio check in
+chosen vehicle and its upgrades change a run, the sound switches, buying and the save file, and keeping the screen
+clear of a camera cutout. There is a separate audio check in
 `game/scripts/audio/audio_test.gd`:
 
 ```bash
@@ -70,7 +71,8 @@ godot --headless --fixed-fps 60 --path game -s res://tests/run_all.gd
 godot --headless --path game -s res://scripts/audio/audio_test.gd
 ```
 
-`build.sh` does the import, the tests and a debug Android export (`./build.sh test` stops after the tests).
+`build.sh` does the import, the tests, the audio check and a debug Android export (`./build.sh test` stops before the
+export, and is what CI runs).
 It reads its settings from environment variables, listed at the top of `env.sh`:
 
 | Variable | What for |

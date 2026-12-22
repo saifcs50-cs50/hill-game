@@ -345,8 +345,8 @@ func _read_progress(file: ConfigFile) -> void:
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)
 	_total_coins = maxi(_to_int(file.get_value("stats", "total_coins", 0)), 0)
 	var version := _to_int(file.get_value("meta", "version", 1))
-	_music_on = version >= MUSIC_WIRED_VERSION and bool(file.get_value("settings", "music", false))
-	_sfx_on = bool(file.get_value("settings", "sfx", true))
+	_music_on = version >= MUSIC_WIRED_VERSION and _to_bool(file.get_value("settings", "music", false), false)
+	_sfx_on = _to_bool(file.get_value("settings", "sfx", true), true)
 
 
 func _read_upgrades(file: ConfigFile) -> void:
@@ -395,6 +395,11 @@ func _to_float(value: Variant) -> float:
 	if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT:
 		return float(value)
 	return 0.0
+
+
+## bool() of a string is a script error in GDScript, so anything else keeps the default.
+func _to_bool(value: Variant, fallback: bool) -> bool:
+	return value if typeof(value) == TYPE_BOOL else fallback
 
 
 # Writing

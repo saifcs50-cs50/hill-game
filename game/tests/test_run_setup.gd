@@ -14,6 +14,8 @@ func run() -> void:
 	await _test_best_belongs_to_the_vehicle_driven()
 	await _test_coins_after_the_run_do_not_count()
 	_test_old_bests_are_cleaned_once()
+	await _test_camera_moves_with_physics()
+	_test_bot_modes_need_a_debug_build()
 
 
 func _test_selected_vehicle_is_driven() -> void:
@@ -105,3 +107,26 @@ func _test_old_bests_are_cleaned_once() -> void:
 	state.record_run("meadow", "monster", 200.0, 0)
 	state.load_game()
 	check.call(state.best_for("meadow", "monster") == 200.0, "a best from this version survives a reload")
+
+
+## Anything else makes Godot warn on every run, because physics interpolation is on.
+func _test_camera_moves_with_physics() -> void:
+	load_save({})
+	var game := await start_run()
+	check.call(game._cam.process_callback == Camera2D.CAMERA2D_PROCESS_PHYSICS,
+		"the camera is set to the physics step")
+	await end_run(game)
+
+
+func _test_bot_modes_need_a_debug_build() -> void:
+	var main: GDScript = load("res://scripts/main.gd")
+	var none := PackedStringArray()
+	var nothing := func(_path: String) -> bool: return false
+	var everything := func(_path: String) -> bool: return true
+	var both := PackedStringArray(["--autodrive", "--bench"])
+	check.call(main.test_modes(none, nothing, true) == {"autodrive": false, "bench": false}, "a normal run has no bot")
+	check.call(main.test_modes(none, everything, true) == {"autodrive": true, "bench": true}, "debug files start the bots")
+	check.call(main.test_modes(PackedStringArray(["--autodrive"]), nothing, true) == {"autodrive": true, "bench": false},
+		"--autodrive starts one bot")
+	check.call(main.test_modes(both, everything, false) == {"autodrive": false, "bench": false},
+		"a release build ignores the files and arguments")
