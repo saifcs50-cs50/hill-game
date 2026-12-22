@@ -24,6 +24,8 @@ var _stuck := {}
 var _cam: Camera2D
 var _hud: Hud
 var _stunts: Stunts
+var _pause_panel: PausePanel
+var _results: ResultsPanel
 var _shake := 0.0
 var _fuel := 1.0
 var _coins := 0
@@ -40,6 +42,7 @@ var _perf_worst := 0.0
 
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	var args := OS.get_cmdline_user_args()
 	_bench = args.has("--bench") or FileAccess.file_exists("user://bench")
 	_autodrive = _bench or args.has("--autodrive") or FileAccess.file_exists("user://autodrive")
@@ -79,9 +82,58 @@ func _apply_stage_gravity(stage_id: String) -> void:
 	PhysicsServer2D.area_set_param(space, PhysicsServer2D.AREA_PARAM_GRAVITY, gravity)
 
 
+## Android Back arrives as a notification, which also reaches this node while the tree is paused.
+## Deferred because nodes cannot be added or removed while a notification is being passed down.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_go_back()
+
+
+## Back pauses a run, resumes a paused one and leaves the results for the garage.
+func _go_back() -> void:
+	if _pause_panel != null:
+		_resume()
+	elif _results != null:
+		_results.go_to_garage()
+	elif _running:
+		_pause()
+
+
+func _pause() -> void:
+	_touches.clear()
+	_pause_panel = PausePanel.new(_coins)
+	_pause_panel.resume_pressed.connect(_resume)
+	_pause_panel.quit_pressed.connect(_quit_run)
+	add_child(_pause_panel)
+	get_tree().paused = true
+
+
+func _resume() -> void:
+	if _pause_panel == null:
+		return
+	remove_child(_pause_panel)
+	_pause_panel.queue_free()
+	_pause_panel = null
+	get_tree().paused = false
+
+
+func _quit_run() -> void:
+	_resume()
+	_end_run("RUN ENDED")
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed:
+		if event.pressed and _hud.pause_rect().has_point(event.position):
+			if _running:
+				_pause()
+		elif event.pressed:
 			_touches[event.index] = _is_gas_side(event.position)
 		else:
 			_touches.erase(event.index)
@@ -258,6 +310,6 @@ func _end_run(title: String) -> void:
 	GameState.add_coins(_coins)
 	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 	Engine.time_scale = 1.0
-	var panel := ResultsPanel.new()
-	add_child(panel)
-	panel.show_results(title, distance, _coins, is_best)
+	_results = ResultsPanel.new()
+	add_child(_results)
+	_results.show_results(title, distance, _coins, is_best)

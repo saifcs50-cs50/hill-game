@@ -1,6 +1,6 @@
 class_name ResultsPanel
 extends CanvasLayer
-## End-of-run panel: title (CRASHED! or OUT OF FUEL), distance, coins earned, a NEW BEST badge
+## End-of-run panel: title (CRASHED!, OUT OF FUEL or RUN ENDED), distance, coins earned, a NEW BEST badge
 ## and two buttons. RETRY reloads the run, GARAGE returns to the menu with the garage open.
 ##
 ## Usage from main.gd:
@@ -26,7 +26,7 @@ const BADGE_PULSE := 1.08
 const BADGE_PULSE_TIME := 0.5
 const DIM_COLOR := Color(0.05, 0.02, 0.12, 0.66)
 const CRASH_COLOR := Color("ff6b6b")
-const TITLE_COLORS := {"OUT OF FUEL": UiKit.ORANGE}
+const TITLE_COLORS := {"OUT OF FUEL": UiKit.ORANGE, "RUN ENDED": UiKit.CREAM}
 
 var _dim: ColorRect
 var _panel: PanelContainer
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_panel.add_child(_build_content())
 
 
-## Shows the panel. `title` is "CRASHED!" or "OUT OF FUEL"; coins_earned is this run's coins.
+## Shows the panel. `title` is "CRASHED!", "OUT OF FUEL" or "RUN ENDED"; coins_earned is this run's coins.
 ## Call it after GameState.add_coins() so the balance line is up to date.
 func show_results(title: String, distance_m: float, coins_earned: int, is_new_best: bool) -> void:
 	_title.text = title
@@ -124,7 +124,7 @@ func _build_buttons() -> HBoxContainer:
 	var garage := UiButton.create("GARAGE", UiButton.Kind.SECONDARY, BUTTON_HEIGHT, 40)
 	garage.name = "Garage"
 	garage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage.pressed.connect(_on_garage)
+	garage.pressed.connect(go_to_garage)
 	row.add_child(garage)
 	return row
 
@@ -160,7 +160,8 @@ func _on_retry() -> void:
 	get_tree().reload_current_scene()
 
 
-func _on_garage() -> void:
+## Leaves for the menu with the garage open. Also what Android Back does here.
+func go_to_garage() -> void:
 	if _leaving:
 		return
 	_leaving = true

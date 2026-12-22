@@ -7,6 +7,10 @@ const PANEL := Color(0.09, 0.06, 0.2, 0.42)
 const PANEL_PRESSED := Color(1.0, 0.72, 0.42, 0.6)
 const FUEL_OK := Color("3fe0c5")
 const FUEL_LOW := Color("ff4d5e")
+const PAUSE_SIZE := 88.0
+const PAUSE_MARGIN := 24.0
+## Extra room around the pause button that still counts as a tap on it.
+const PAUSE_TOUCH_MARGIN := 14.0
 const TRICK_COLOR := Color("ffd45c")
 const TRICK_TOP := 150.0
 const TRICK_STEP := 54.0
@@ -18,6 +22,7 @@ var _coins: Label
 var _fuel: ProgressBar
 var _fuel_fill := StyleBoxFlat.new()
 var _pedals := {}
+var _pause: Panel
 var _overlay: Control
 var _title: Label
 var _summary: Label
@@ -28,7 +33,7 @@ func _ready() -> void:
 	layer = 10
 	_distance = _label(Vector2(0, 0), Vector2(56, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_LEFT)
 	_best = _label(Vector2(0, 0), Vector2(58, 84), Vector2(420, 34), 22, HORIZONTAL_ALIGNMENT_LEFT)
-	_coins = _label(Vector2(1, 0), Vector2(-476, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_RIGHT)
+	_coins = _label(Vector2(1, 0), Vector2(-556, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_RIGHT)
 	_label(Vector2(0.5, 0), Vector2(-190, 64), Vector2(380, 30), 18, HORIZONTAL_ALIGNMENT_CENTER).text = "FUEL"
 	_fuel = ProgressBar.new()
 	_fuel.show_percentage = false
@@ -39,7 +44,14 @@ func _ready() -> void:
 	_place(_fuel, Vector2(0.5, 0), Vector2(-190, 34), Vector2(380, 26))
 	_pedals[false] = _pedal(Vector2(0, 1), Vector2(56, -230), "BRAKE")
 	_pedals[true] = _pedal(Vector2(1, 1), Vector2(-256, -230), "GAS")
+	_pause = _pause_button()
 	_build_overlay()
+
+
+## Where a touch means pause instead of gas. The run scene reads touches itself, because Android
+## only turns the first finger into button presses and that finger is usually on the gas.
+func pause_rect() -> Rect2:
+	return _pause.get_global_rect().grow(PAUSE_TOUCH_MARGIN)
 
 
 func set_stats(distance_m: float, best_m: float, coins: int, fuel: float) -> void:
@@ -103,6 +115,21 @@ func _pedal(anchor: Vector2, offset: Vector2, text: String) -> Panel:
 	var label := _label(Vector2(0, 0), Vector2(0, 0), Vector2(200, 180), 34, HORIZONTAL_ALIGNMENT_CENTER, panel)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text = text
+	return panel
+
+
+func _pause_button() -> Panel:
+	var panel := Panel.new()
+	panel.name = "PauseButton"
+	var box := _box(PANEL, 26)
+	box.set_border_width_all(3)
+	box.border_color = Color(1, 1, 1, 0.4)
+	panel.add_theme_stylebox_override("panel", box)
+	_place(panel, Vector2(1, 0), Vector2(-PAUSE_SIZE - PAUSE_MARGIN, PAUSE_MARGIN), Vector2.ONE * PAUSE_SIZE)
+	for x: float in [28.0, 48.0]:
+		var bar := ColorRect.new()
+		bar.color = Color("fff6e6")
+		_place(bar, Vector2.ZERO, Vector2(x, 26.0), Vector2(12.0, 36.0), panel)
 	return panel
 
 

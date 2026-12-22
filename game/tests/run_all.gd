@@ -2,6 +2,11 @@ extends SceneTree
 ## Headless test runner: `$GODOT --headless --path game -s res://tests/run_all.gd`.
 ## Exits with code 1 if any check fails.
 
+## Suites that need the autoloads or a live run. They are loaded at run time, once the autoloads exist.
+const SUITES: Array[String] = [
+	"res://tests/test_pause.gd",
+]
+
 var _failures := 0
 var _checks := 0
 
@@ -11,8 +16,22 @@ func _initialize() -> void:
 	_test_upgrade_effects()
 	_test_terrain_is_deterministic()
 	_test_stunt_flip_count()
+	for path in SUITES:
+		await _run_suite(path)
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _run_suite(path: String) -> void:
+	var script: GDScript = load(path)
+	if script == null or not script.can_instantiate():
+		_check(false, "%s does not load" % path)
+		return
+	await process_frame
+	var suite: RunSuite = script.new()
+	suite.setup(self, _check)
+	await suite.run()
+	suite.tear_down()
 
 
 func _check(condition: bool, message: String) -> void:

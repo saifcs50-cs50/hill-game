@@ -27,9 +27,11 @@ func _exit_tree() -> void:
 	get_tree().quit_on_go_back = true
 
 
+## Deferred so this press is over before the home screen turns quit_on_go_back on again. Otherwise
+## Back from the garage would close the app.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_go_back()
+		_go_back.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
