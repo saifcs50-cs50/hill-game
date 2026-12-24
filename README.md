@@ -127,7 +127,7 @@ As of 24 December 2026, on a Mac with Godot 4.7.2:
 Not done or not checked:
 
 - This version has not run on a phone, so frame rate, the pen shader's cost, safe areas and feel are unknown. An
-  earlier build with different art ran on a Galaxy A07.
+  earlier build with different art ran on a budget Android phone.
 - The Android APK has not been exported since the redesign.
 - Nobody has judged the sound by ear. The tests only check that the right sounds play and that the switches mute them.
 - On the Arctic stage the test bot gets stuck at about 44 m in a stock hatchback or pickup, so that stage needs tuning
