@@ -5,6 +5,8 @@
 A 2D hill-climb game for Android that looks like pen doodles in a school notebook. It is made with
 [Godot](https://godotengine.org) 4.7 and GDScript, and plays offline.
 
+[Play it in your browser](https://saifcs50-cs50.github.io/hill-game/) with the arrow keys. The first load is about 40 MB.
+
 ![The home screen: a red hatchback on a hill, drawn in blue pen on graph paper](docs/img/home.png)
 
 You drive over hills that keep coming, pick up coins and fuel, earn extra coins for flips and long jumps, and spend
@@ -115,14 +117,15 @@ The headless tests in `game/tests/` cover upgrade costs and effects, terrain tha
 seed, flip counting, pausing, how the chosen vehicle and its upgrades change a run, the sound switches, buying, the save
 file and keeping the screen clear of a camera cutout. That is 258 checks, plus a separate audio check.
 
-As of 24 December 2026, on a Mac with Godot 4.7.2:
+As of 24 December 2026, with Godot 4.7.2:
 
-- `./build.sh test` passes on a fresh clone.
+- `./build.sh test` passes on GitHub's Linux runner.
 - In the tests, a hatchback with every upgrade at level 10 covers 19.9 m in the first two seconds of full gas and a
   stock one 13.3 m.
 - On 22 December a test bot drove all four vehicles on all four stages, 20 s of game time each, with no physics
   instability. The suspension and terrain code have not changed since.
 - The screens were looked at in a web export at 1280 x 720 and 2400 x 1080.
+- The published web build loads in headless Chrome, turns music on and drives, with no console errors.
 
 Not done or not checked:
 
